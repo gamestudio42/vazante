@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
-import { PRESENTATION } from '@vazante/shared';
+import { PRESENTATION, type Frame } from '@vazante/shared';
 import { squadMarkerCss, type GameRenderer } from '@vazante/view3d';
 import type { GameClient } from '../client.ts';
 import { visibleSquadLabels, type SquadLabelBox } from './squad-labels.ts';
+import { combatStatusText, squadCombatStatuses, type CombatStatus } from './squad-status.ts';
 
 /** Read-only, non-interactive identities over friendly squads in tactical and strategic views. */
 export function SquadLabels({ client, view, visible }: { client: GameClient; view: GameRenderer; visible: boolean }) {
@@ -10,12 +11,15 @@ export function SquadLabels({ client, view, visible }: { client: GameClient; vie
   useEffect(() => {
     const el = root.current!;
     if (!visible) return;
-    const labels = new Map<number, { node: HTMLDivElement; name: HTMLElement; count: HTMLElement; text: string; width: number; height: number }>();
+    const labels = new Map<number, { node: HTMLDivElement; name: HTMLElement; count: HTMLElement; status: HTMLElement; text: string; width: number; height: number }>();
+    let lastFrame: Frame | null = null;
+    let statuses = new Map<number, CombatStatus[]>();
     let raf = 0;
     const draw = () => {
       raf = requestAnimationFrame(draw);
       const frame = client.state.frame;
       if (!frame) return;
+      if (frame !== lastFrame) { statuses = squadCombatStatuses(frame); lastFrame = frame; }
       const alive = new Set(frame.squads.filter(q => q.alive > 0).map(q => q.id));
       for (const [id, entry] of labels) {
         if (!alive.has(id)) { entry.node.remove(); labels.delete(id); }
@@ -29,10 +33,10 @@ export function SquadLabels({ client, view, visible }: { client: GameClient; vie
           node.className = 'squad-label';
           node.dataset.squadId = String(q.id);
           node.style.setProperty('--sq', squadMarkerCss(q.id));
-          const name = document.createElement('b'), count = document.createElement('span');
-          node.append(name, count);
+          const name = document.createElement('b'), count = document.createElement('span'), status = document.createElement('small');
+          node.append(name, count, status);
           el.appendChild(node);
-          entry = { node, name, count, text: '', width: 0, height: 0 };
+          entry = { node, name, count, status, text: '', width: 0, height: 0 };
           labels.set(q.id, entry);
         }
         const count = `${q.alive}/${q.members.length}`;
@@ -41,6 +45,10 @@ export function SquadLabels({ client, view, visible }: { client: GameClient; vie
           entry.count.textContent = count;
           entry.text = q.name + count;
         }
+        const urgent = statuses.get(q.id)?.[0];
+        const statusText = urgent ? combatStatusText(urgent) : '';
+        if (entry.status.textContent !== statusText) entry.status.textContent = statusText;
+        entry.status.className = urgent ? `combat-status status-${urgent.kind}` : '';
         // visibility:hidden keeps measurement available, including after web fonts finish loading.
         entry.width = entry.node.offsetWidth;
         entry.height = entry.node.offsetHeight;

@@ -606,6 +606,22 @@ b {
   text-align: right;
   color: var(--text);
 }
+.squad-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 6px;
+  margin-top: 5px;
+}
+.combat-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  line-height: 16px;
+}
+.status-panic, .status-empty { color: #ff947f; }
+.status-bitten { color: #f2ce70; }
+.status-reload { color: #a1d6ef; }
 .row.cargo {
   margin-top: 3px;
   font-size: 12px;
@@ -1684,9 +1700,10 @@ input[type='checkbox'] {
   position: absolute;
   top: 0;
   left: 0;
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto;
   align-items: center;
-  gap: 8px;
+  gap: 0 8px;
   padding: 3px 6px;
   background: rgba(10, 16, 21, 0.9);
   border: 1px solid var(--sq);
@@ -1699,6 +1716,12 @@ input[type='checkbox'] {
   box-shadow: 0 1px 3px #000;
 }
 .squad-label span { color: var(--text); }
+.squad-label .combat-status {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  font-family: 'Barlow', system-ui, sans-serif;
+}
+.squad-label small:empty { display: none; }
 .squad-label::after {
   content: '';
   position: absolute;

@@ -257,6 +257,13 @@ outline marks selection. Overlapping labels prefer selected squads; labels lift 
 text with a short leader to retain their anchor. The minimap uses initials and a selection border in addition to colour. Labels ignore clicks,
 disappear for eliminated squads and stay hidden in direct control, menus and the opening shot.
 
+Squad cards show persistent counts of living soldiers in panic, out of ammunition, bitten, or
+reloading. Conditions may overlap; each count is relative to the squad's living soldiers. The
+battlefield label shows only the highest-priority condition (panic, no ammo, bitten, then reload)
+and keeps the squad's identity colour. Text and icons accompany colour in the roster. Empty
+magazines with ammunition in reserve are not labelled out of ammo. Indicators disappear as the
+worker reports recovery, resupply or reload completion; dead and turned soldiers are excluded.
+
 The guided tutorial has nine steps. An explicit posture choice counts even if that posture is already
 active, once it agrees with the worker frame. The direct-control lesson waits for both entry and exit
 before showing squad morale. Tutorial targets scroll into the visible part of the unit list, including
