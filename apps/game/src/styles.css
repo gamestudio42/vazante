@@ -2585,3 +2585,29 @@ button.primary:disabled svg {
 .crosshair.blocked, .direct-aim-marker.blocked, .direct-aim-status.blocked { color: #f0b03f; }
 .crosshair.hit, .direct-aim-status.hit { color: #ffb347; }
 .direct-aim-marker.blocked { border-radius: 0; transform: translate(-50%, -50%) rotate(45deg); }
+
+.order-destinations { display: flex; flex-wrap: wrap; gap: 4px; }
+.order-destinations:empty { display: none; }
+.order-destination {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  margin-bottom: 5px;
+  font-size: 12px;
+  text-align: left;
+  white-space: normal;
+}
+.order-destination {
+  color: var(--text);
+  background: rgba(12, 20, 25, 0.9);
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  padding: 5px 8px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.order-destination:hover, .order-destination:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}

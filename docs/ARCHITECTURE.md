@@ -335,3 +335,12 @@ Tests cover reserve/magazine distinctions, concurrent conditions, death/turn exc
 locales, and a real engine reload with hash-invariant observation. Browser fixtures verify priority,
 recovery and casualty cleanup, small-screen readability, pointer pass-through, and a stable worker
 hash; tutorial and identity suites cover the surrounding UI flows.
+
+### Selected order destinations (M8 polish)
+
+The selection panel reads each living squad's current move destination and queued-point count
+from the worker frame. Distances are explicitly straight-line distances, since pathfinding can
+return partial legs and queued destinations have not been routed yet. Locating a destination
+only centers the camera; it sends no command and preserves selection. Idle, held and eliminated
+squads expose no destination. Unit tests cover partial paths and hash-invariant observation;
+Chromium covers moving/queued orders, camera-only interaction, small layouts and hold cleanup.

@@ -94,6 +94,7 @@ import { OperationTrack, RequisitionChoice, ShellOverlay, TutorialCard } from ".
 import { Minimap } from "./Minimap.tsx";
 import { MapLabels } from "./MapLabels.tsx";
 import { SquadLabels } from "./SquadLabels.tsx";
+import { orderSummary } from "./order-summary.ts";
 import { combatStatusText, squadCombatStatuses, type CombatStatus } from "./squad-status.ts";
 import { objectiveTarget } from "./objective.ts";
 import { soldierLabel } from "./soldier.ts";
@@ -295,7 +296,7 @@ export function App({ client, input, view, shell }: Props) {
             ) : state.vehicle !== null ? (
               <VehiclePanel frame={f} id={state.vehicle} input={input} />
             ) : (
-              <SelectionPanel squads={selected} frame={f} input={input} />
+              <SelectionPanel squads={selected} frame={f} input={input} onDestination={(x, y) => view.rig.centerOn(x, y)} />
             ))}
           </div>
         )}
@@ -1257,10 +1258,12 @@ function SelectionPanel({
   squads,
   frame,
   input,
+  onDestination,
 }: {
   squads: SquadView[];
   frame: Frame;
   input: InputController;
+  onDestination: (x: number, y: number) => void;
 }) {
   const coarse = useMediaQuery(COARSE_POINTER);
   if (squads.length === 0)
@@ -1284,6 +1287,18 @@ function SelectionPanel({
           <Stat icon={Target}>{s.ammo}</Stat>
           <span className="muted">{t(`order.${q.order.kind}`)}</span>
         </span>
+      </div>
+      <div className="order-destinations">
+        {squads.map(squad => {
+          const summary = orderSummary(squad);
+          if (!summary) return null;
+          return <button key={squad.id} className="order-destination" title={t('order.destination.hint')}
+            onClick={() => onDestination(summary.x, summary.y)}>
+            <Flag size={13} aria-hidden="true" />
+            <span>{squad.name} · {t('order.destination').replace('{m}', String(summary.distance))}
+              {summary.queued > 0 && ` · ${t('order.queued').replace('{n}', String(summary.queued))}`}</span>
+          </button>;
+        })}
       </div>
       <div className="cmds">
         {STANCES.map((st) => {
