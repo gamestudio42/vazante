@@ -264,6 +264,11 @@ and keeps the squad's identity colour. Text and icons accompany colour in the ro
 magazines with ammunition in reserve are not labelled out of ammo. Indicators disappear as the
 worker reports recovery, resupply or reload completion; dead and turned soldiers are excluded.
 
+Selected moving squads expose their current destination with straight-line distance and the
+number of subsequent queued points. Clicking the readout centers the camera on that destination
+without changing the order or selection. The tooltip distinguishes straight-line distance from
+travel distance and explains that future route points are planned in turn.
+
 The guided tutorial has nine steps. An explicit posture choice counts even if that posture is already
 active, once it agrees with the worker frame. The direct-control lesson waits for both entry and exit
 before showing squad morale. Tutorial targets scroll into the visible part of the unit list, including
