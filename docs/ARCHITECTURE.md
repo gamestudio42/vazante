@@ -315,3 +315,23 @@ screens suppress the overlay. No renderer writes to the world or adds a simulati
 Acceptance: identity/overlap unit tests and Chromium checks for actual ring colours, day/night and
 strategic/tactical captures, small viewports, pointer pass-through, TAB suppression, casualty cleanup
 and unchanged paused worker hash/counts. These checks do not substitute for the dense-horde GPU gate.
+
+### Persistent squad combat status (M8 polish)
+
+`squadCombatStatuses` aggregates existing `Frame.soldiers` fields in one pass, without commands or
+state changes. It counts only `Ok` and `Bitten` soldiers in living squads. The ammo field already
+includes the magazine; reload uses `SoldierActivity.Reloading` and panic uses the worker flag.
+Counts are independent, so one living soldier can contribute to several conditions. No thresholds,
+timers or combat rules are introduced.
+
+The roster shows every active condition with its living-soldier count, icon and translated text.
+The battlefield tag shows only the first condition in the presentation priority order: panic,
+empty ammo, bite, reload. Label aggregation runs only when the frame reference changes; camera
+projection continues each render frame. Existing label collision handling includes the status row.
+The readout is persistent state, not an event history; it clears when the next worker frame clears
+the condition. Direct control retains its existing HUD and suppresses squad labels.
+
+Tests cover reserve/magazine distinctions, concurrent conditions, death/turn exclusion, all five
+locales, and a real engine reload with hash-invariant observation. Browser fixtures verify priority,
+recovery and casualty cleanup, small-screen readability, pointer pass-through, and a stable worker
+hash; tutorial and identity suites cover the surrounding UI flows.

@@ -1,6 +1,7 @@
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -93,6 +94,7 @@ import { OperationTrack, RequisitionChoice, ShellOverlay, TutorialCard } from ".
 import { Minimap } from "./Minimap.tsx";
 import { MapLabels } from "./MapLabels.tsx";
 import { SquadLabels } from "./SquadLabels.tsx";
+import { combatStatusText, squadCombatStatuses, type CombatStatus } from "./squad-status.ts";
 import { objectiveTarget } from "./objective.ts";
 import { soldierLabel } from "./soldier.ts";
 import { living, type ReportRow } from "../roster.ts";
@@ -857,6 +859,7 @@ function SquadList({
   open?: boolean;
   onToggle?: () => void;
 }) {
+  const statuses = useMemo(() => squadCombatStatuses(frame), [frame]);
   return (
     <FoldFrame className="squads panel" fold={fold} open={open} label={t("squads.title")} icon={Users} onToggle={onToggle}>
       <PanelHead icon={Users}>{t("squads.title")}</PanelHead>
@@ -964,12 +967,26 @@ function SquadList({
                   )}
                 </div>
               )}
+              <SquadStatusBadges statuses={statuses.get(q.id) ?? []} />
             </div>
           </div>
         );
       })}
     </FoldFrame>
   );
+}
+
+function SquadStatusBadges({ statuses }: { statuses: readonly CombatStatus[] }) {
+  if (!statuses.length) return null;
+  const icons = { panic: Zap, empty: Ban, bitten: Biohazard, reload: RotateCcw };
+  return <div className="squad-status-row" title={t('squad.status.hint')}>
+    {statuses.map(status => {
+      const Icon = icons[status.kind];
+      return <span key={status.kind} className={`combat-status status-${status.kind}`}>
+        <Icon size={11} aria-hidden="true" />{combatStatusText(status)}
+      </span>;
+    })}
+  </div>;
 }
 
 function VehicleList({
