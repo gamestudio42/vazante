@@ -253,6 +253,7 @@ export class SimulationEngine {
       pile: w.grid.pile[st.cell],
       ammo: st.ammo ?? -1,
       fired: st.fired ?? 0,
+      ...(st.kind === 'mg_nest' && w.zombies.isAlive(st.target) ? { aimX: w.zombies.x[st.target], aimY: w.zombies.y[st.target] } : {}),
     }));
     const income = siteIncome(w);
     const bases = w.bases.map((b) => ({ id: b.id, kind: b.kind, name: b.name, role: b.role, control: w.economy ? (b.control ?? 0) : 0, held: w.economy && siteHeld(w, b), soldiers: b.presence?.[0] ?? 0, infected: b.presence?.[1] ?? 0, income: income.get(b.id)!, x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, materials: b.materials, ammo: b.ammo }));

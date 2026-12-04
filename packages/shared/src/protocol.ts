@@ -77,6 +77,9 @@ export interface StructureView {
   /** MG nest: rounds in its own box, -1 when it draws on its base stock; rounds fired so far. */
   ammo: number;
   fired: number;
+  /** MG nest: where the zombie it is firing at stands (metres); absent while it has no target. */
+  aimX?: number;
+  aimY?: number;
 }
 
 export type VehicleState = 'idle' | 'moving' | 'blocked' | 'destroyed';

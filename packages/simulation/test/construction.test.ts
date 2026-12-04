@@ -272,6 +272,20 @@ describe('horde routing', () => {
 });
 
 describe('construction determinism', () => {
+  it('a firing nest tells the view where its target stands', () => {
+    const e = withBase(32);
+    build(e, 'mg_nest', 16, 16);
+    e.tick();
+    finishAll(e);
+    const view = () => e.frame(false).structures.find((s) => s.kind === 'mg_nest')!;
+    expect(view().aimX).toBeUndefined();
+    const z = e.world.zombies.spawn(c(26), c(16), ZombieKind.Common, ZombieState.Wandering);
+    e.tick();
+    expect(e.world.structures.find((s) => s.kind === 'mg_nest')!.target).toBe(z);
+    expect(view().aimX).toBeCloseTo(e.world.zombies.x[z]);
+    expect(view().aimY).toBeCloseTo(e.world.zombies.y[z]);
+  });
+
   it('same commands give the same hash with structures, piles and nests', () => {
     const run = () => {
       const e = withBase(32);
