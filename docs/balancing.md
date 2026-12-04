@@ -52,6 +52,21 @@ The vertical slice uses two squads of 6 (5 rifles + 1 LMG).
 
 ## Fire support (`balance/support.ts`)
 
+In the game today (`MORTAR`, `BUILDING`): an off-map mortar section on every scenario.
+
+| Value | Mortar |
+| --- | --- |
+| Salvos per mission | 4 |
+| Shells per salvo | 3, landing 0.6 s apart, scattered up to 6 m from the aim point |
+| Delay / cooldown | 7 s / 25 s |
+| Blast radius | 7 m, damage falls off linearly to the edge |
+| Damage at the centre | zombies 300, soldiers 140, vehicles 120, structures 90, buildings 160 |
+| Noise | 200 within 150 m |
+| Danger close | friendly soldiers within 25 m: accepted, flagged on the alert and the radio |
+| Building hit points | footprint cells × height (m) × 6: a 2×2-cell, 6 m house has 144 and falls to one or two salvos; a 6×8-cell, 30 m block has 8,640 and stands |
+
+The assets below are the target list from the spec for later:
+
 | Asset | Delay (s) | Radius (m) | Damage | Initial magazine | Cooldown (s) | Range |
 | --- | --- | --- | --- | --- | --- | --- |
 | 155 mm howitzer battery | 25 | 25 | 600 | 60 rounds | 10 between salvos | 20 km from base |
@@ -249,6 +264,7 @@ veteran difficulty.
 | 2026-11-16 | Operation hunting groups | none → 100 driven zombies per ×1 of threat above ×1 every 60 s on reach, secure, convoy and retake stages, started beyond the task force and never within 350 m of the base | only A Ponte felt the threat: the other four missions lost almost nobody even at ×1.72; now Linha de Suprimentos costs 1 to 8 and O Último Trem 0 to 3 late in a run |
 | 2026-11-18 | A Ponte pressure, hunting groups | A Ponte pressure grow 0.2 → 0.1 per group; hunting groups 100 → 125 per ×1 of threat | A Ponte was all or nothing (the last groups outran what 17 soldiers can kill: 568 at once at ×1.48) and decided every lost Operation; smoothed, the threat is spread: six bot Operations lost 5 to 25 soldiers on four different missions. Campaign A Ponte at ×1: still 6/6, 0 lost |
 | 2026-11-19 | Operation threat by difficulty | +0.12 for every difficulty → recruit +0.20, veteran +0.12, nightmare +0.06 | with one step recruit won six Operations of six losing 1 to 3 soldiers each and nightmare won none, three of them gone in the first two missions; now recruit 6/6 losing 1 to 12, nightmare 2/6 |
+| 2026-12-04 | fire support | none → mortar section, 4 salvos of 3 shells; buildings fall into rubble | GDD 4.8 for v0.5. The balance bot never calls it, so its results are unchanged; human runs will say whether four salvos are too many |
 | 2026-11-22 | hunting groups on long missions | no limit → no new group while two are alive; a hunter left 300 m behind every soldier and the truck leaves the map | Linha de Suprimentos (about 45 minutes) piled up 290 hunters at once at ×1.48 and lost 6 of 6; at ×1.24, 3 of 6 lost the command post to slow hunters the squads had outrun. Now ×1.24 wins 6/6, ×1.48 2/6, and veteran Operations lose 5 to 19 soldiers instead of 5 to 25 |
 
 ### 2026-11-12 — architecture presentation tuning

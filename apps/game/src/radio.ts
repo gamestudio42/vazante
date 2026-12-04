@@ -25,7 +25,10 @@ export type RadioTopic =
   | 'objective'
   | 'built'
   | 'cured'
-  | 'dawn';
+  | 'dawn'
+  | 'support'
+  | 'danger'
+  | 'collapse';
 
 /** How many wordings each topic has: `radio.<topic>.<i>`. */
 export const RADIO_VARIANTS: Readonly<Record<RadioTopic, number>> = {
@@ -43,6 +46,9 @@ export const RADIO_VARIANTS: Readonly<Record<RadioTopic, number>> = {
   built: 2,
   cured: 1,
   dawn: 1,
+  support: 2,
+  danger: 1,
+  collapse: 2,
 };
 
 export interface RadioLine {
@@ -163,6 +169,10 @@ export class Radio {
         return make('objective', 'good', null);
       case 'night_survived':
         return make('dawn', 'good', null);
+      case 'support_called':
+        return e.reason === 'danger_close' ? make('danger', 'bad', null) : make('support', 'warn', null);
+      case 'building_collapsed':
+        return make('collapse', 'warn', near(80));
       default:
         return null;
     }

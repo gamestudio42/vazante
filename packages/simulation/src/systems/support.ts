@@ -23,7 +23,7 @@ export function callSupport(w: World, at: Vec2): string | null {
   if (!sup) return 'no_support';
   if (sup.salvos <= 0) return 'support_empty';
   if (w.tick < sup.readyAt) return 'support_cooldown';
-  if (!(at.x >= 0 && at.y >= 0 && at.x < w.grid.widthM && at.y < w.grid.heightM)) return 'out_of_map';
+  if (!(at.x >= 0 && at.y >= 0 && at.x < w.grid.widthM && at.y < w.grid.heightM)) return 'out_of_bounds';
   sup.salvos--;
   sup.readyAt = w.tick + MORTAR.cooldownS * TICK_HZ;
   const first = w.tick + MORTAR.delayS * TICK_HZ;

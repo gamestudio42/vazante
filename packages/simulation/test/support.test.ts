@@ -46,7 +46,7 @@ describe('fire support', () => {
     e.enqueue({ type: 'fire_support', at: { x: 40, y: 40 } });
     e.enqueue({ type: 'fire_support', at: { x: 40, y: 40 } });
     e.tick();
-    expect(rejections(e)).toEqual(['out_of_map', 'support_cooldown']);
+    expect(rejections(e)).toEqual(['out_of_bounds', 'support_cooldown']);
     expect(e.world.support!.salvos).toBe(MORTAR.salvos - 1);
 
     e.world.support!.salvos = 0;

@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   ArrowRight,
+  Bomb,
   Ban,
   Biohazard,
   BrickWall,
@@ -291,6 +292,7 @@ export function App({ client, input, view, shell }: Props) {
         {!input.inDirect && (
           <div className="bottomcol">
             <BuildPanel frame={f} input={input} expanded={buildExpanded} pinned={tut.active && tut.id === "build"} />
+            {!buildExpanded && <SupportPanel frame={f} input={input} />}
             {!buildExpanded && (state.structure !== null ? (
               <StructurePanel frame={f} id={state.structure} input={input} />
             ) : state.vehicle !== null ? (
@@ -1097,6 +1099,8 @@ const ALERT_STYLE: Partial<
   command_rejected: { icon: Ban, tone: "warn" },
   structure_built: { icon: Hammer, tone: "ok" },
   structure_destroyed: { icon: BrickWall, tone: "danger" },
+  support_called: { icon: Crosshair, tone: "warn" },
+  building_collapsed: { icon: BrickWall, tone: "warn" },
   convoy_blocked: { icon: Truck, tone: "warn" },
   cargo_delivered: { icon: Package, tone: "ok" },
   vehicle_destroyed: { icon: Truck, tone: "danger" },
@@ -1412,6 +1416,40 @@ function FormationGlyph({ formation }: { formation: SquadView["formation"] }) {
         <circle key={i} cx={x} cy={y} r="2.4" fill="currentColor" />
       ))}
     </svg>
+  );
+}
+
+/** The mortar section: salvos left, reload, and the button (O) that starts aiming a salvo. */
+function SupportPanel({ frame, input }: { frame: Frame; input: InputController }) {
+  const coarse = useMediaQuery(COARSE_POINTER);
+  const sup = frame.support;
+  if (!sup) return null;
+  const aiming = input.supportAiming;
+  const blocked = input.supportBlocked();
+  const status =
+    sup.salvos <= 0
+      ? t("support.empty")
+      : sup.readyIn > 0
+        ? t("support.reloading").replace("{s}", String(Math.ceil(sup.readyIn / TICK_HZ)))
+        : t("support.ready");
+  return (
+    <div className={`support panel collapsed${aiming ? " aiming" : ""}`}>
+      <button
+        className="support-toggle"
+        aria-pressed={aiming}
+        aria-label={`${t("support.title")} ${sup.salvos}/${sup.maxSalvos} ${t("support.salvos").toLowerCase()} · ${status}`}
+        disabled={blocked !== null && !aiming}
+        title={blocked && !aiming ? t(`reason.${blocked}`) : tInput("support.hint", coarse)}
+        onClick={() => input.setSupportAiming(!aiming)}
+      >
+        <Bomb size={16} />
+        <span>{t("support.title")}</span>
+        <b className="support-salvos">{sup.salvos}/{sup.maxSalvos}</b>
+        <small className="muted">{status}</small>
+        <Key k="O" />
+      </button>
+      {aiming && <p className="support-hint muted">{tInput("support.hint", coarse)}</p>}
+    </div>
   );
 }
 
@@ -2179,7 +2217,10 @@ function alertText(a: GameClient["state"]["alerts"][number]): string {
     case "nest_empty":
     case "ammo_low":
     case "ammo_out":
+    case "building_collapsed":
       return base;
+    case "support_called":
+      return a.reason === "danger_close" ? `${base} · ${t("alert.support_called.danger")}` : base;
     default:
       return a.reason ? `${base} (${t(`reason.${a.reason}`)})` : base;
   }

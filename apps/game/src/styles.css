@@ -815,7 +815,8 @@ b {
   max-height: 45vh;
   overflow-y: auto;
 }
-.build-toggle {
+.build-toggle,
+.support-toggle {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -827,13 +828,25 @@ b {
   color: var(--accent);
   cursor: pointer;
 }
-.build-toggle span {
+.build-toggle span,
+.support-toggle span {
   font-family: var(--display);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
 .build-toggle kbd { margin-left: auto; }
 .build.expanded .build-toggle { border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.support.collapsed {
+  padding: 0;
+  flex-shrink: 0;
+}
+.support-toggle { color: var(--warn); }
+.support-toggle kbd { margin-left: auto; }
+.support-toggle:disabled { opacity: 0.55; cursor: not-allowed; }
+.support.aiming { outline: 2px solid var(--warn); }
+.support-salvos { font-variant-numeric: tabular-nums; }
+.support-toggle small { white-space: nowrap; }
+.support-hint { margin: 0; padding: 0 12px 8px; font-size: 12px; max-width: 260px; }
 .selection {
   border-left: 3px solid var(--sq, var(--line-strong));
 }
@@ -2369,6 +2382,7 @@ button.primary:disabled svg {
   }
   .hud .speed button,
   .hud .build-toggle,
+  .hud .support-toggle,
   .hud .objective-toggle,
   .hud .tutorial button,
   .hud button.big,
@@ -2474,6 +2488,12 @@ button.primary:disabled svg {
 
 /* Portrait touch: panels collapse to a rail so the map stays in view. */
 @media (pointer: coarse) and (orientation: portrait) {
+  /* The mortar button keeps its icon and salvo count; the hint still shows while aiming. */
+  .support-toggle span,
+  .support-toggle small,
+  .support-toggle kbd {
+    display: none;
+  }
   .leftcol {
     width: calc(52px / var(--ui, 1));
     overflow: visible;
