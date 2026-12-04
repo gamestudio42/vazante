@@ -98,7 +98,7 @@ Porto Velário (2 km procedural city), sector LOD L0/L1/L2 with conservation and
 
 If the v0.5 performance gate fails, stop and re-evaluate the architecture with Marcel before continuing.
 
-Progress (2026-10-31):
+Progress (2026-12-04):
 
 Done:
 
@@ -119,13 +119,19 @@ Done:
 - [x] Operation: five-mission runs on one city with a task force of their own, requisitions between missions, rising threat, and a daily operation that is the same for everyone.
 - [x] Radio chatter from the squads and command, by name; special infected marked on the ground by kind.
 - [x] Art direction: a mood per mission (light and grade), an opening shot with the mission title, defeat and victory grades.
-- [x] Balance bot for every mission (veteran, three seeds): all campaign missions win except A Ponte at 2 to 3 of 3; survival reaches about four nights.
+- [x] Balance bot for every mission and for whole Operations (`pnpm balance operation`). Campaign missions all win at veteran (A Ponte 6 of 6 since its pressure was smoothed); survival reaches about four nights. Operations win 6 of 6 on recruit, 5 of 6 on veteran (5 to 19 soldiers lost per run) and 2 of 6 on nightmare. Details in `balancing.md`.
+- [x] Operation threat: +0.20, +0.12 or +0.06 per mission by difficulty, applied to wandering zombies, waves and pressure groups. Stages with no pressure of their own send hunting groups at the task force or the convoy truck, at most two alive at once.
+- [x] Convoys: infantry steps aside for a truck that waits for it, and a truck stopped inside its destination parks there (no more deadlocks on Hospital São Lucas or the supply line).
+- [x] Controls: touch camera and orders with a reachable HUD; third-person aiming in direct control with adjustable mouse look; a complete tutorial and a contextual HUD that fits small windows.
+- [x] Squad readability: each squad keeps its identity across views, shows its combat status at all times and, when selected, where it is going.
+- [x] Art: detailed constructed defences, and field assets of their own for the task force (FT Âncora).
+- [x] The web build counts page views (GoatCounter); the playtest log still stays on the player's machine.
 
 Still to do for v0.5:
 
 - [ ] Render gate with a dense on-screen horde (5,000 visible) on Marcel's laptop.
 - [ ] Sector LOD L0/L1/L2 with conservation and calibration tests (only needed if the render gate fails).
-- [ ] Human playtest and balance (Diogo's feedback rounds are under way). Testers can export a local playtest log from Settings (sessions, outcomes, where they stopped, fps); nothing is sent over the network.
+- [ ] Human playtest and balance (Diogo's feedback rounds are under way). The Operation is tuned by the bot only, which never builds: requisition sizes are untouched and need human runs. Testers can export a local playtest log from Settings (sessions, outcomes, where they stopped, fps); nothing is sent over the network.
 - [ ] Armored vehicles, helicopters (fast-rope, clinging), fire support.
 - [ ] Evacuation and quarantine triage, the full Choir, building damage and rubble.
 
