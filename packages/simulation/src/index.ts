@@ -11,3 +11,5 @@ export type { Soldier, Squad, DirectInput, Structure, Base, Vehicle } from './en
 export { spawnTruck, distToSite } from './systems/logistics.ts';
 export { placementContext, buildTicks } from './systems/construction.ts';
 export { drivenAlive } from './systems/mission.ts';
+export { newSupport, dangerClose } from './systems/support.ts';
+export { buildingMaxHp } from './systems/explosion.ts';

@@ -15,3 +15,4 @@ export * from './collision.ts';
 export * from './veterancy.ts';
 export * from './operation.ts';
 export * from './controls.ts';
+export * from './support.ts';

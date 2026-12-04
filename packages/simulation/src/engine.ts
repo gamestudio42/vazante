@@ -35,6 +35,7 @@ import { missionView } from './systems/missionView.ts';
 import { siteHeld, siteIncome, stepEconomy } from './systems/economy.ts';
 import { restoreWorld, snapshotWorld } from './snapshot.ts';
 import { decayNoise } from './systems/noise.ts';
+import { stepSupport } from './systems/support.ts';
 import { stepUnits } from './systems/units.ts';
 import { isActiveSoldier, type World } from './world.ts';
 
@@ -48,6 +49,7 @@ const STEPS: readonly (readonly [string, (w: World) => void])[] = [
   ['hash', (w) => w.rebuildZombieHash()],
   ['combat', stepCombat],
   ['infected', stepInfected],
+  ['support', stepSupport],
   ['morale', stepMorale],
   ['medics', stepMedics],
   ['emplacements', stepEmplacements],
@@ -321,6 +323,13 @@ export class SimulationEngine {
         ammoTotal,
         tickMs: this.lastTickMs,
       },
+      support: w.support && {
+        salvos: w.support.salvos,
+        maxSalvos: w.support.maxSalvos,
+        readyIn: Math.max(0, w.support.readyAt - w.tick),
+        shells: w.support.shells.map((s) => ({ x: s.x, y: s.y, inTicks: s.at - w.tick })),
+      },
+      collapsed: w.collapsed ? w.collapsed.slice() : [],
       crew: w.soldiers.filter((s) => s.rid).map((s) => ({ id: s.id, rid: s.rid ?? 0, rank: s.rank ?? 0, kills: s.kills ?? 0 })),
     };
   }
@@ -364,6 +373,17 @@ export class SimulationEngine {
       if (w.climbNext) h.u32(w.climbNext[st.cell]);
       if (st.ammo !== undefined) h.str('ammo').u32(st.ammo);
       if (st.fired !== undefined) h.str('fired').u32(st.fired);
+    }
+    if (w.support) {
+      const sup = w.support;
+      h.str('support').u32(sup.salvos).u32(sup.maxSalvos).u32(sup.readyAt);
+      for (const s of sup.shells) h.f64Value(s.x).f64Value(s.y).u32(s.at);
+    }
+    if (w.buildingDamage) for (const [id, d] of w.buildingDamage) h.str('bdmg').u32(id).u32(d);
+    if (w.collapsed?.length) {
+      h.str('collapsed');
+      for (const id of w.collapsed) h.u32(id);
+      h.bytes(w.grid.ground);
     }
     const z = w.zombies;
     h.u32(z.alive).u32(z.highWater);

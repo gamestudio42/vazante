@@ -34,6 +34,8 @@ export type Command =
   | { type: 'buy_truck' }
   /** Engineers mend a structure or get a wreck going; target 0 = the nearest job. */
   | { type: 'repair'; squad: number; target: number }
+  /** Call the mortar section on a ground point (GDD 4.8). */
+  | { type: 'fire_support'; at: Vec2 }
   /** Development helper: spawn a group of zombies around a point. */
   | { type: 'debug_spawn'; at: Vec2; count: number; kind?: number };
 

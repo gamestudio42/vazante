@@ -249,6 +249,20 @@ export interface Frame {
   stats: FrameStats;
   /** Roster soldiers in this game (empty outside the campaign). */
   crew: CrewView[];
+  /** The mortar section; absent when the scenario has none. */
+  support?: SupportView;
+  /** Buildings fallen into rubble (ids from MapInfo.buildings). */
+  collapsed: number[];
+}
+
+/** Fire support as the HUD and the view see it. */
+export interface SupportView {
+  salvos: number;
+  maxSalvos: number;
+  /** Ticks before another call is accepted (0 = ready). */
+  readyIn: number;
+  /** Shells on the way, with ticks to impact. */
+  shells: { x: number; y: number; inTicks: number }[];
 }
 
 export type ToWorker =

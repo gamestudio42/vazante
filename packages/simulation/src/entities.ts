@@ -204,3 +204,19 @@ export interface Mission {
   evacuated: number;
   reason: string;
 }
+
+/** A mortar shell on its way: lands at tick `at`. */
+export interface Shell {
+  x: number;
+  y: number;
+  at: number;
+}
+
+/** The off-map mortar section that answers fire support calls (GDD 4.8). */
+export interface Support {
+  salvos: number;
+  maxSalvos: number;
+  /** First tick a new call is accepted. */
+  readyAt: number;
+  shells: Shell[];
+}
