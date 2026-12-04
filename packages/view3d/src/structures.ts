@@ -81,16 +81,34 @@ function geometryFor(kind: StructureKind, cs: number): THREE.BufferGeometry {
         }
       }
       parts.push(box(0.18, h, 0.18, 0, h / 2, 0, 0x454f4b));
-      parts.push(box(0.36, 0.28, 0.78, 0, h + 0.14, -0.22, 0x303c3e));
-      parts.push(box(0.13, 0.13, 1.1, 0, h + 0.16, -1.08, 0x232e32));
-      parts.push(box(0.22, 0.21, 0.14, 0, h + 0.16, -1.69, 0x424c4c));
-      parts.push(box(0.28, 0.18, 0.45, 0, h + 0.06, 0.38, 0x5d6552));
       parts.push(box(0.5, 0.42, 0.6, -0.58, 0.33, -0.2, 0x677451));
       parts.push(box(0.55, 0.08, 0.64, -0.58, 0.58, -0.2, 0x909572));
       return merge(parts);
     }
   }
 }
+
+/**
+ * The nest's machine gun, apart from its sandbags so it can traverse: it pivots on the post at the
+ * cell centre and points down -z at rotation 0.
+ */
+function nestGunGeometry(): THREE.BufferGeometry {
+  const h = STRUCTURES.mg_nest.height;
+  return merge([
+    box(0.36, 0.28, 0.78, 0, h + 0.14, -0.22, 0x303c3e),
+    box(0.13, 0.13, 1.1, 0, h + 0.16, -1.08, 0x232e32),
+    box(0.22, 0.21, 0.14, 0, h + 0.16, -1.69, 0x424c4c),
+    box(0.28, 0.18, 0.45, 0, h + 0.06, 0.38, 0x5d6552),
+  ]);
+}
+
+/** Heading (rotation about y) that points the gun's -z barrel from (x, y) at (tx, ty). */
+export function nestGunHeading(x: number, y: number, tx: number, ty: number): number {
+  return Math.atan2(x - tx, y - ty);
+}
+
+/** Share of the remaining turn the gun makes per update: a quick traverse, not a snap. */
+const GUN_TURN = 0.5;
 
 function box(sx: number, sy: number, sz: number, x: number, y: number, z: number, color: number): THREE.BufferGeometry {
   const g = new THREE.BoxGeometry(sx, sy, sz).translate(x, y, z);
@@ -155,7 +173,9 @@ const KIND_COLOUR: Record<StructureKind, number> = {
  */
 export class StructureLayer {
   readonly group = new THREE.Group();
-  private readonly built = new Map<StructureKind | 'gate_open', THREE.InstancedMesh>();
+  private readonly built = new Map<StructureKind | 'gate_open' | 'mg_gun', THREE.InstancedMesh>();
+  /** Current heading of each nest's gun, by structure id; kept while it has no target. */
+  private readonly gunHeading = new Map<number, number>();
   private readonly blueprint: THREE.InstancedMesh;
   private readonly ghosts = new Map<StructureKind, THREE.InstancedMesh>();
   private readonly m = new THREE.Matrix4();
@@ -173,6 +193,7 @@ export class StructureLayer {
     const mat = toon({ vertexColors: true });
     for (const k of Object.keys(STRUCTURES) as StructureKind[]) this.built.set(k, this.instanced(geometryFor(k, cs), mat));
     this.built.set('gate_open', this.instanced(gateGeometry(cs, true), mat));
+    this.built.set('mg_gun', this.instanced(nestGunGeometry(), mat));
     const box = new THREE.BoxGeometry(cs - 0.2, 1, cs - 0.2);
     box.translate(0, 0.5, 0);
     this.blueprint = new THREE.InstancedMesh(box, new THREE.MeshBasicMaterial({ color: PALETTE.blueprint, transparent: true, opacity: 0.35, depthWrite: false }), CAP);
@@ -181,7 +202,8 @@ export class StructureLayer {
     this.group.add(this.blueprint);
     const ghostMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false });
     for (const k of STRUCTURE_KINDS) {
-      const g = new THREE.InstancedMesh(geometryFor(k, cs), ghostMat, 128);
+      const geo = k === 'mg_nest' ? merge([geometryFor(k, cs), nestGunGeometry()]) : geometryFor(k, cs);
+      const g = new THREE.InstancedMesh(geo, ghostMat, 128);
       g.count = 0;
       g.frustumCulled = false;
       g.renderOrder = 2;
@@ -205,7 +227,9 @@ export class StructureLayer {
     for (const mesh of this.built.values()) mesh.count = 0;
     this.heightAt.fill(0);
     let bp = 0;
+    const seen = new Set<number>();
     for (const s of list) {
+      if (s.kind === 'mg_nest' && s.built) seen.add(s.id);
       const x = (s.cx + 0.5) * this.cs;
       const y = (s.cy + 0.5) * this.cs;
       if (!s.built) {
@@ -227,13 +251,36 @@ export class StructureLayer {
       mesh.setColorAt(i, this.col);
       mesh.count = i + 1;
       if (key !== 'gate_open') this.heightAt[s.cy * this.width + s.cx] = STRUCTURES[s.kind].height;
+      if (s.kind === 'mg_nest') this.placeGun(s, x, y, counts);
     }
+    for (const id of this.gunHeading.keys()) if (!seen.has(id)) this.gunHeading.delete(id);
     for (const mesh of this.built.values()) {
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
     this.blueprint.count = bp;
     this.blueprint.instanceMatrix.needsUpdate = true;
+  }
+
+  /** The nest's gun turns toward the zombie it is firing at and stays there once it is gone. */
+  private placeGun(s: StructureView, x: number, y: number, counts: Map<string, number>): void {
+    let heading = this.gunHeading.get(s.id) ?? 0;
+    if (s.aimX !== undefined && s.aimY !== undefined) {
+      const want = nestGunHeading(x, y, s.aimX, s.aimY);
+      let turn = want - heading;
+      turn -= Math.round(turn / (2 * Math.PI)) * 2 * Math.PI;
+      heading = Math.abs(turn) < 0.01 ? want : heading + turn * GUN_TURN;
+      this.gunHeading.set(s.id, heading);
+    }
+    const mesh = this.built.get('mg_gun')!;
+    const i = counts.get('mg_gun') ?? 0;
+    if (i >= CAP) return;
+    counts.set('mg_gun', i + 1);
+    this.m.makeRotationY(heading).setPosition(x, 0, y);
+    mesh.setMatrixAt(i, this.m);
+    this.col.set(0xffffff).lerp(this.dark, (1 - s.hp / s.maxHp) * 0.6);
+    mesh.setColorAt(i, this.col);
+    mesh.count = i + 1;
   }
 
   /** Placement preview: one ghost per cell, green when valid and red otherwise. Empty hides it. */
