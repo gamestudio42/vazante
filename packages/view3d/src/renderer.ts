@@ -25,6 +25,7 @@ import { CameraRig } from './camera.ts';
 import { Crowd, clipRow, loadBakedModel } from './crowd.ts';
 import { CharacterBatch, IDLE_POSE, walkPose, type CharacterColors, type Pose } from './characters.ts';
 import { buildCity, buildDistrictOverlay, hash } from './city.ts';
+import { RubbleLayer, SupportMarkers } from './support-fx.ts';
 import { LightPools } from './lights.ts';
 import { FireAndSmoke } from './smoke.ts';
 import { FlipbookLayer } from './flipbook.ts';
@@ -166,6 +167,11 @@ export class GameRenderer {
   /** Strategic points replace districts as the goal: the district wash stays hidden. */
   private economy = false;
   private readonly pulses = new Pulses(PALETTE.scream);
+  /** Fire support: the aim ring and the shells on their way. */
+  private readonly support = new SupportMarkers();
+  /** Craters left by shells. */
+  private readonly scorch = new DecalLayer(256, 0x1b1714, 0.62);
+  private readonly rubble: RubbleLayer;
   /** Until when (seconds) each zombie slot holds the scream pose. */
   private readonly zScream = new Float32Array(ZOMBIE_POOL_CAPACITY);
   readonly structures: StructureLayer;
@@ -244,6 +250,8 @@ export class GameRenderer {
 
     const city = buildCity(map);
     this.scene.add(city);
+    this.rubble = new RubbleLayer(map, city);
+    this.scene.add(this.rubble.group, this.support.group, this.scorch.mesh);
     // Every street lamp, the site floodlights, then room for beams, fires and flashes.
     this.lights = new LightPools((city.userData.lamps as unknown[]).length + 32 * map.sites.length + 1024);
     for (const [x, y] of city.userData.lamps as [number, number][]) this.lights.addStatic(x, y, 8, PALETTE.lampLight, 0.3);
@@ -331,6 +339,11 @@ export class GameRenderer {
     if (!this.orderMarks.play(x, y, 0.08, (6 * this.unitScale() * 96) / 84)) this.orders.add(x, y);
   }
 
+  /** The fire support aim ring under the cursor, or null to hide it. */
+  setSupportAim(p: { x: number; y: number; danger: boolean } | null): void {
+    this.support.setAim(p);
+  }
+
   pushFrame(f: Frame, nowMs: number): void {
     // Remember where each zombie slot was so we can interpolate.
     if (this.curr) {
@@ -357,6 +370,11 @@ export class GameRenderer {
       this.zSeenTick[slot] = f.tick;
     }
     this.structures.update(f.structures);
+    this.support.setShells(f.support);
+    if (f.collapsed.length && this.rubble.sync(f.collapsed).length) {
+      // The camera no longer bumps into what fell.
+      this.rig.setBuildings(this.map.buildings.filter((b) => !this.rubble.has(b.id)), this.map.cellSize);
+    }
     this.rig.setDynamicObstacles(f.structures, f.vehicles, this.map.cellSize);
     this.vehicles.push(f.vehicles);
     const zone = f.mission?.zones.find((x) => x.active);
@@ -418,6 +436,33 @@ export class GameRenderer {
         this.blood.add(e.x, e.y!, 3.2, Math.random() * Math.PI, 1.2);
         this.shakeAt(e.x, e.y!, 0.35);
         return;
+      case 'shell_impact':
+        if (e.x === undefined) return;
+        this.explosions.play(e.x, e.y!, 1.6, 9);
+        this.fire.explode(e.x, e.y!, 1.0);
+        this.particles.emit(e.x, e.y!, 0.6, 26, { speed: 7, up: 6, life: 1.0, size: 0.32, color: PALETTE.dust, gravity: 9 });
+        this.particles.emit(e.x, e.y!, 0.6, 10, { speed: 9, up: 5, life: 0.5, size: 0.14, color: PALETTE.spark, gravity: 6 });
+        this.dustClouds.play(e.x, e.y!, 1.0, 7);
+        this.flashes.push({ x: e.x, y: e.y!, t: 0.4, life: 0.4 });
+        this.scorch.add(e.x, e.y!, 3.2 + Math.random() * 1.4, Math.random() * Math.PI, 1 + Math.random() * 0.3);
+        this.shakeAt(e.x, e.y!, 0.7);
+        return;
+      case 'building_collapsed': {
+        if (e.x === undefined) return;
+        const b = this.map.buildings.find((x) => x.id === e.source);
+        const cs = this.map.cellSize;
+        const hw = b ? ((b.x1 - b.x0 + 1) * cs) / 2 : 4;
+        const hh = b ? ((b.y1 - b.y0 + 1) * cs) / 2 : 4;
+        for (let i = 0; i < 6; i++) {
+          const x = e.x + (Math.random() - 0.5) * hw * 2.2;
+          const y = e.y! + (Math.random() - 0.5) * hh * 2.2;
+          this.dustClouds.play(x, y, 1.5 + Math.random() * 2, 12 + Math.random() * 6);
+        }
+        this.particles.emit(e.x, e.y!, 3, 60, { speed: 6, up: 5, life: 1.6, size: 0.5, color: PALETTE.concrete, gravity: 9, spread: 1 });
+        this.particles.emit(e.x, e.y!, 6, 40, { speed: 4, up: 2, life: 2.2, size: 0.7, color: PALETTE.dust, gravity: 2 });
+        this.shakeAt(e.x, e.y!, 1.2);
+        return;
+      }
       case 'zombie_scream':
         if (e.x === undefined) return;
         // The art's outer ring ends at 86% of the frame: 42 m across keeps the old 18 m radius.
@@ -667,6 +712,7 @@ export class GameRenderer {
     this.orders.update(dtS, this.unitScale());
     this.zone.update(t);
     this.pulses.update(dtS);
+    this.support.update(t);
     this.updateLook(f, dtS);
     this.updateTimeOfDay(f ? f.tick + this.alpha(nowMs) : 0, f?.day);
     this.lights.beginDynamic();

@@ -120,6 +120,8 @@ Pipeline per shot: target acquisition → line of sight → range and ammo check
 - Request: pick asset and point (or line for airstrikes). Validations: range, magazine > 0, cooldown, friendly fire warning inside the safety radius.
 - Flow: request → delay (marker shown on map and in battle) → impact.
 - Area damage kills zombies and hurts humans. Buildings take structural damage; at 0 HP they become rubble (`blocked` bit 4), kill whoever is inside the radius, and dirty the flow field.
+- Implemented (v0.5): the mortar section, on every scenario (values in `balancing.md`). O or the Mortar button starts aiming: a ring shows the blast and a wider one the danger-close radius, red when our soldiers stand in it; a left click or a tap calls the salvo, right click or Esc cancels. Each shell on its way shows a red ring that closes in as it lands. Soldiers killed by a shell do not rise.
+- Rubble blocks movement but not sight, gives cover like a wall, and spills one cell onto the lots and sidewalks around the building, never onto a street, a base or a structure. Anyone on it is crushed.
 
 ### 4.9 Base and construction
 
@@ -233,7 +235,7 @@ React over the canvas. One floating panel at a time; Esc closes the panel before
 | Alert feed (right) | Choir warnings with countdown, convoy ambushed, out of ammo, district fell; soldiers by name; click jumps |
 | Radio (top centre) | short lines from the squads and command: contact, arrival, reloads, bites and losses by name, Gritador sighted, horde inbound; fades after 8 s of game time; click jumps |
 | Selection panel (bottom) | icon, health, ammo, fuel, current order, stance and formation buttons; grid for multi-select |
-| Fire support menu (planned) | assets with magazine, cooldown, delay, range; out-of-range disabled with reason |
+| Fire support | Mortar button beside Build: salvos left, reload countdown, disabled with the reason when it cannot fire; aiming ring under the cursor (more assets planned) |
 | Build menu (B) | compact launcher; expands costs, placement controls and available reinforcements on request or during the build lesson; green/red ghost |
 | Base panel | stocks, refugees, build queue, New convoy |
 | Convoy planner | origin, destination, vehicles, cargo, priority, escort, risk policy, suggested route with risky sectors highlighted |
@@ -288,7 +290,7 @@ when the HUD is scaled down; touch portrait panels still open automatically for 
 | Speed | F1, F2, F3 for 1x, 2x, 4x |
 | Stance | Z hold, X aggressive, C defensive, V withdraw |
 | Formation | F cycles |
-| Fire support | Planned; no current binding |
+| Fire support | O (mortar: aim, then left click; right click or Esc cancels) |
 | Build menu | B (1–4 select a structure; G toggles a gate under the cursor) |
 | Direct control | TAB |
 | Map toggle | M |

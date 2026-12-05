@@ -357,6 +357,15 @@ export class AudioDirector {
         this.crash(e.x!, e.y!);
         this.radio(false);
         return;
+      case 'support_called':
+        this.radio(false);
+        return;
+      case 'shell_impact':
+        if (this.throttle('shell', 0.1)) this.shell(e.x!, e.y!);
+        return;
+      case 'building_collapsed':
+        this.collapse(e.x!, e.y!);
+        return;
       case 'wave_warning':
         this.siren();
         return;
@@ -646,6 +655,29 @@ export class AudioDirector {
     this.noiseBurst(out, t, 'lowpass', 500, 0.7, 0.9, 0.005, 0.9);
     this.tone(out, t, 'sine', 70, 30, 0.8, 0.005, 0.6);
     for (let i = 0; i < 4; i++) this.noiseBurst(out, t + 0.15 + i * 0.12 + Math.random() * 0.05, 'bandpass', 1500 + Math.random() * 1500, 2, 0.2, 0.002, 0.08);
+  }
+
+  /** Mortar shell: a heavy crump, heard across the district. */
+  private shell(x: number, y: number): void {
+    const out = this.voice(Pri.Alert, 1.6, x, y, 1);
+    if (!out) return;
+    const t = this.ctx!.currentTime;
+    if (this.sample(out, 'explosion', t, 1, 0.8, 0.08)) {
+      this.tone(out, t, 'sine', 55, 28, 0.7, 0.005, 0.7);
+      return;
+    }
+    this.noiseBurst(out, t, 'lowpass', 400, 0.8, 1, 0.004, 1.1);
+    this.tone(out, t, 'sine', 60, 25, 0.9, 0.005, 0.8);
+  }
+
+  /** A building coming down: a long rumble with debris pattering after it. */
+  private collapse(x: number, y: number): void {
+    const out = this.voice(Pri.Alert, 3.2, x, y, 1);
+    if (!out) return;
+    const t = this.ctx!.currentTime;
+    this.noiseBurst(out, t, 'lowpass', 260, 0.7, 1, 0.2, 2.6);
+    this.tone(out, t, 'sine', 45, 22, 0.8, 0.1, 2.4);
+    for (let i = 0; i < 3; i++) this.sample(out, 'debris', t + 0.3 + i * 0.5, 0.5, 0.8 + i * 0.1, 0.1);
   }
 
   private clank(x: number, y: number): void {

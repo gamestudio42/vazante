@@ -42,6 +42,12 @@ export type SimEventType =
   | 'wave_started'
   | 'district_lost'
   | 'district_held'
+  /** Fire support called: x, y = aim point, value = ticks to the first shell, reason 'danger_close' when friendlies are near. */
+  | 'support_called'
+  /** A mortar shell lands at x, y. */
+  | 'shell_impact'
+  /** A building fell into rubble: source = building id, x, y = its centre. */
+  | 'building_collapsed'
   | 'mission_won'
   | 'mission_lost';
 

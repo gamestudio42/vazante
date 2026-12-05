@@ -1,6 +1,8 @@
 import {
   FORMATIONS,
   DIRECT_LOOK,
+  MORTAR,
+  SoldierCondition,
   PRESENTATION,
   SOLDIER_STRIDE,
   STRUCTURE_KINDS,
@@ -33,6 +35,21 @@ const FACE_DRAG_PX = 14;
 const PAN_SPEED_PX = 600; // CSS pixels per second
 const DIRECT_SEND_MS = 50;
 
+/** True when a living soldier in the frame stands inside the mortar's danger-close radius of a point. */
+export function dangerCloseAt(f: Frame | null, x: number, y: number): boolean {
+  if (!f) return false;
+  const r2 = MORTAR.dangerCloseM * MORTAR.dangerCloseM;
+  const s = f.soldiers;
+  for (let o = 0; o < s.length; o += SOLDIER_STRIDE) {
+    const c = s[o + SoldierField.Condition];
+    if (c !== SoldierCondition.Ok && c !== SoldierCondition.Bitten) continue;
+    const dx = s[o + SoldierField.X] - x;
+    const dy = s[o + SoldierField.Y] - y;
+    if (dx * dx + dy * dy <= r2) return true;
+  }
+  return false;
+}
+
 /**
  * Translates keyboard and mouse into camera moves (local) and commands (to the worker).
  * Camera changes never reach the simulation.
@@ -60,6 +77,8 @@ export class InputController {
   /** The briefing teaches the controls; H brings the full list back. */
   helpVisible = false;
   buildMenuOpen = false;
+  /** Picking the point for a mortar salvo (O): the next left click or tap calls it. */
+  supportAiming = false;
   /** Local interaction receipt; the tutorial also checks the worker's resulting stance. */
   stanceChoice: { revision: number; squads: number[]; stance: Stance } | null = null;
   readonly build: BuildTool;
@@ -196,6 +215,11 @@ export class InputController {
       if (e.button === 0) this.fire = true;
       return;
     }
+    if (this.supportAiming && e.button !== 1) {
+      if (e.button === 2) this.setSupportAiming(false);
+      else this.callSupport(x, y);
+      return;
+    }
     if (this.build.active && e.button !== 1) {
       if (e.button === 2) this.setBuild(null);
       else {
@@ -234,6 +258,7 @@ export class InputController {
       this.panning = { x: e.clientX, y: e.clientY };
     }
     if (this.build.active) this.refreshGhost();
+    if (this.supportAiming) this.refreshSupportAim();
     if (this.dragStart) {
       this.box = {
         x0: this.dragStart.x,
@@ -608,6 +633,9 @@ export class InputController {
       case "KeyB":
         this.toggleBuildMenu();
         break;
+      case "KeyO":
+        this.setSupportAiming(!this.supportAiming);
+        break;
       case "Digit1":
       case "Digit2":
       case "Digit3":
@@ -615,7 +643,8 @@ export class InputController {
         this.setBuild(STRUCTURE_KINDS[Number(e.code.slice(5)) - 1]);
         break;
       case "Escape":
-        if (this.buildMenuOpen) this.setBuild(null);
+        if (this.supportAiming) this.setSupportAiming(false);
+        else if (this.buildMenuOpen) this.setBuild(null);
         else if (this.client.state.vehicle !== null) this.selectVehicle(null);
         else if (this.client.state.structure !== null) this.selectStructure(null);
         else if (this.client.state.selected.length > 0) this.select([]);
@@ -663,11 +692,51 @@ export class InputController {
     }
   };
 
+  // ----- Fire support -----
+
+  /** Why a salvo cannot be called now, or null when the mortar section is ready. */
+  supportBlocked(): "no_support" | "support_empty" | "support_cooldown" | null {
+    const sup = this.client.state.frame?.support;
+    if (!sup) return "no_support";
+    if (sup.salvos <= 0) return "support_empty";
+    if (sup.readyIn > 0) return "support_cooldown";
+    return null;
+  }
+
+  /** Start or stop picking the point for a salvo (O, or the Mortar button). */
+  setSupportAiming(on: boolean): void {
+    if (on && this.supportBlocked()) {
+      this.feedback("deny");
+      return;
+    }
+    if (on === this.supportAiming) return;
+    if (on && this.buildMenuOpen) this.setBuild(null);
+    this.supportAiming = on;
+    this.refreshSupportAim();
+    this.feedback("toggle");
+    this.changed();
+  }
+
+  private refreshSupportAim(): void {
+    const p = this.supportAiming ? this.groundAt(this.mouse.x, this.mouse.y) : null;
+    this.view.setSupportAim(p ? { ...p, danger: dangerCloseAt(this.client.state.frame, p.x, p.y) } : null);
+  }
+
+  /** Call the salvo on the ground under a screen point; the section then reloads, so aiming ends. */
+  private callSupport(x: number, y: number): void {
+    const p = this.groundAt(x, y);
+    if (!p) return;
+    this.client.send({ type: "fire_support", at: p });
+    this.feedback("order");
+    this.setSupportAiming(false);
+  }
+
   // ----- Construction -----
 
   toggleBuildMenu(): void {
     if (this.buildMenuOpen) this.setBuild(null);
     else {
+      if (this.supportAiming) this.setSupportAiming(false);
       this.buildMenuOpen = true;
       this.feedback("toggle");
       this.changed();
@@ -675,6 +744,7 @@ export class InputController {
   }
 
   setBuild(kind: StructureKind | null): void {
+    if (kind !== null && this.supportAiming) this.setSupportAiming(false);
     this.buildMenuOpen = kind !== null;
     if (kind === null) this.build.cancel();
     else this.build.begin(kind);
@@ -917,6 +987,10 @@ export class InputController {
     const x = clientX - r.left;
     const y = clientY - r.top;
     this.mouse = { x, y };
+    if (this.supportAiming) {
+      this.callSupport(x, y);
+      return;
+    }
     if (this.build.active) {
       this.placeBuild(x, y);
       return;

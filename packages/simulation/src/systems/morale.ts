@@ -1,4 +1,4 @@
-import { COVER_STRESS_FACTOR, DAY, DIFFICULTY, Ground, SoldierActivity, STRESS, TICK_DT, VETERANCY, clockHours, daylight } from '@vazante/shared';
+import { Blocked, COVER_STRESS_FACTOR, DAY, DIFFICULTY, Ground, SoldierActivity, STRESS, TICK_DT, VETERANCY, clockHours, daylight } from '@vazante/shared';
 import type { Grid } from '../grid.ts';
 import type { Soldier } from '../entities.ts';
 import { isActiveSoldier, type World } from '../world.ts';
@@ -117,7 +117,7 @@ export function isCover(g: Grid, cell: number): boolean {
 }
 
 export function isObstacle(g: Grid, c: number): boolean {
-  return g.isStructureBlocking(c) || g.ground[c] === Ground.Building;
+  return g.isStructureBlocking(c) || g.ground[c] === Ground.Building || (g.blocked[c] & Blocked.Rubble) !== 0;
 }
 
 function matesNear(w: World, s: Soldier): number {

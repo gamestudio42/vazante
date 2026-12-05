@@ -1,3 +1,4 @@
+import { newSupport } from '../systems/support.ts';
 import { CELL_SIZE, DIFFICULTY, clampRank, type CrewSeat, MISSIONS, type MissionTweaks, MISSION_IDS, SLICE, type DifficultyId, type MissionId, ZOMBIE_POOL_CAPACITY, ZombieState } from '@vazante/shared';
 import { Grid } from '../grid.ts';
 import { generateCityMap, generateSliceMap } from '../mapgen.ts';
@@ -123,7 +124,8 @@ export function openField(seed: number, cells = 64): World {
 }
 
 export function createScenario(id: ScenarioId, seed: number, opts?: ScenarioOptions): World {
-  if (id === 'open_field') return openField(seed);
-  if (id === 'city_war') return cityWar(seed, opts);
-  return buildMission(id, seed, opts);
+  const w = id === 'open_field' ? openField(seed) : id === 'city_war' ? cityWar(seed, opts) : buildMission(id, seed, opts);
+  // Every scenario has the mortar section on call (GDD 4.8).
+  w.support = newSupport();
+  return w;
 }

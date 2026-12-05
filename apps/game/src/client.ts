@@ -47,6 +47,8 @@ const ALERT_TYPES = new Set<SimEvent['type']>([
   'nest_empty',
   'ammo_low',
   'ammo_out',
+  'support_called',
+  'building_collapsed',
 ]);
 
 export interface ClientState {

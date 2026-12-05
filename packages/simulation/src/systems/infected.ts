@@ -1,7 +1,6 @@
 import { BLOATER, SCREAMER, TICK_HZ, ZombieKind, ZombieState } from '@vazante/shared';
 import { isActiveSoldier, type World } from '../world.ts';
-import { damageStructure } from './construction.ts';
-import { killSoldier } from './lifecycle.ts';
+import { explode } from './explosion.ts';
 
 /**
  * Every zombie death goes through here: the kill count, the event (value = kind, so the view can
@@ -22,45 +21,9 @@ export function killZombie(w: World, slot: number, source: number): void {
   if (kind === ZombieKind.Bloater) burst(w, x, y);
 }
 
-/** Damage falls off linearly from the centre to the edge of the burst. */
-function falloff(d2: number): number {
-  return Math.max(0, 1 - Math.sqrt(d2) / BLOATER.radiusM);
-}
-
 function burst(w: World, x: number, y: number): void {
-  const r2 = BLOATER.radiusM * BLOATER.radiusM;
   w.emit({ type: 'zombie_burst', x, y });
-  w.grid.stampNoise(x, y, BLOATER.noise, BLOATER.noiseRadiusM);
-  for (const s of w.soldiers) {
-    if (!isActiveSoldier(s)) continue;
-    const d2 = (s.x - x) * (s.x - x) + (s.y - y) * (s.y - y);
-    if (d2 > r2) continue;
-    const k = falloff(d2);
-    const dmg = Math.round(BLOATER.soldierDamage * k);
-    if (dmg <= 0) continue;
-    s.hp -= dmg;
-    s.stress = Math.min(100, s.stress + BLOATER.stress * k);
-    w.emit({ type: 'soldier_hit', source: 0, target: s.id, x: s.x, y: s.y, value: dmg });
-    if (s.hp <= 0) killSoldier(w, s, false);
-  }
-  for (const st of [...w.structures]) {
-    const sx = w.grid.cellCenterX(st.cell);
-    const sy = w.grid.cellCenterY(st.cell);
-    const d2 = (sx - x) * (sx - x) + (sy - y) * (sy - y);
-    if (d2 <= r2 && st.built) damageStructure(w, st, Math.round(BLOATER.structureDamage * falloff(d2)));
-  }
-  // Collect first: killing changes the pool the hash walk reads.
-  const hit: number[] = [];
-  const z = w.zombies;
-  w.forZombiesNear(x, y, BLOATER.radiusM, (s) => {
-    if (z.isAlive(s)) hit.push(s);
-  });
-  for (const s of hit) {
-    if (!z.isAlive(s)) continue;
-    const d2 = (z.x[s] - x) * (z.x[s] - x) + (z.y[s] - y) * (z.y[s] - y);
-    z.hp[s] -= Math.round(BLOATER.zombieDamage * falloff(d2));
-    if (z.hp[s] <= 0) killZombie(w, s, 0);
-  }
+  explode(w, x, y, BLOATER);
 }
 
 /**

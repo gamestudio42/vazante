@@ -22,6 +22,7 @@ import {
   orderEscort,
   stopVehicle,
 } from "./systems/logistics.ts";
+import { callSupport } from "./systems/support.ts";
 import { groupSquads, planMove } from "./systems/units.ts";
 import type { Squad } from "./entities.ts";
 
@@ -221,6 +222,9 @@ export function applyCommand(w: World, cmd: Command): string | null {
       v.policy = cmd.policy;
       return null;
     }
+
+    case "fire_support":
+      return callSupport(w, cmd.at);
 
     case "debug_spawn": {
       const n = Math.max(1, Math.min(500, Math.floor(cmd.count)));

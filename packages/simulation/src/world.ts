@@ -2,7 +2,7 @@ import { placeStaticProps } from './props.ts';
 import type { StaticProp } from '@vazante/shared';
 import { Rng } from '@vazante/kernel';
 import { type DifficultyId, BASE_START, Blocked, CELL_SIZE, SoldierCondition, ZOMBIES, type BuildingRect, type DistrictInfo, type SimEvent, type SimSpeed, type SiteInfo, type DayClock } from '@vazante/shared';
-import type { Base, Mission, Soldier, Squad, Structure, Vehicle } from './entities.ts';
+import type { Base, Mission, Soldier, Squad, Structure, Support, Vehicle } from './entities.ts';
 import type { Grid } from './grid.ts';
 import { FlowJob } from './navigation.ts';
 import { ZombiePool } from './zombies.ts';
@@ -29,6 +29,12 @@ export class World {
   readonly structures: Structure[] = [];
   readonly bases: Base[] = [];
   readonly vehicles: Vehicle[] = [];
+  /** Mortar section for fire support; absent when the scenario has none. */
+  support?: Support;
+  /** Structural damage taken, by building id (only buildings that were hit). */
+  buildingDamage?: Map<number, number>;
+  /** Buildings fallen into rubble, in the order they fell. */
+  collapsed?: number[];
   /** Scenario objectives; null in sandbox scenarios. */
   mission: Mission | null = null;
   /** Control 0..100 per district (index = district id). */
