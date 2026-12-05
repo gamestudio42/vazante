@@ -203,3 +203,17 @@ A marker means a candidate shot, not a guaranteed hit. Only shot-result events c
 Vertical mouse motion changes bounded camera pitch, never headshot/elevation mechanics. Clicking to
 recapture the pointer is not a shot. Focus loss, hidden tabs and pointer release send a neutral input
 immediately. This preserves the single authoritative world and finite ammunition pillars.
+
+## D22. The browser build installs and plays offline (2026-12-05)
+
+- **Manifest and a build-time service worker.** The web build lists a manifest and emits `sw.js`
+  with every file of that build. The cache name includes the registration scope, so another game
+  or a pull-request preview on the same origin keeps its own cache. Navigations try the network
+  first and fall back to the cached page, so an online player does not stay on an old build.
+  Other same-origin requests are cache-first. Unhashed public files (audio, models, icons) are
+  part of the cache version through a content hash, and activate deletes the previous cache.
+- **Analytics stay on the network.** GoatCounter is loaded from `https://gc.zgo.at` and the worker
+  ignores every cross-origin request, so the counter is never cached and only runs over HTTPS.
+- **Desktop is unchanged.** Electron and the Snap still serve `app://game/` (D13). The page
+  registers the worker only in a production `http` or `https` document, so the desktop shell
+  never installs it and its CSP is untouched.
