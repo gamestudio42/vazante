@@ -59,6 +59,7 @@ import {
   Minus,
   RotateCw,
   CircleHelp,
+  Menu,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -89,7 +90,7 @@ import { squadMarkerCss, type GameRenderer } from "@vazante/view3d";
 import type { GameClient } from "../client.ts";
 import type { InputController } from "../input.ts";
 import { t, tInput } from "../i18n.ts";
-import { COARSE_POINTER, PORTRAIT, useMediaQuery } from "./media.ts";
+import { COARSE_POINTER, PORTRAIT, SHORT_VIEW, useMediaQuery } from "./media.ts";
 import type { Shell } from "../shell.ts";
 import { OperationTrack, RequisitionChoice, ShellOverlay, TutorialCard } from "./Shell.tsx";
 import { Minimap } from "./Minimap.tsx";
@@ -160,6 +161,7 @@ export function App({ client, input, view, shell }: Props) {
   useEffect(() => input.subscribe(() => force((n) => n + 1)), [input]);
   const coarse = useMediaQuery(COARSE_POINTER);
   const portrait = useMediaQuery(PORTRAIT);
+  const short = useMediaQuery(SHORT_VIEW);
   const tut = shell.tutorial;
   useSyncExternalStore(tut.subscribe, () => tut.version);
   const [opened, setOpened] = useState<Partial<Record<FoldId, boolean>>>({});
@@ -179,11 +181,11 @@ export function App({ client, input, view, shell }: Props) {
     if (!el || !left || !bottom) return;
     const scale = el.getBoundingClientRect().width / el.offsetWidth || 1;
     const edge = left.getBoundingClientRect().right;
+    const leftEdge = left.getBoundingClientRect().left;
     let under = 0;
-    for (const c of bottom.children) {
-      const r = c.getBoundingClientRect();
-      if (r.left < edge && r.height > under) under = r.height;
-    }
+    const row = bottom.getBoundingClientRect();
+    // The command row is one strip: its box is the overlap, including wrapped buttons inside a card.
+    if (row.left < edge - 1 && row.right > leftEdge + 1 && row.height > under) under = row.height;
     const v = `${Math.ceil(under / scale)}px`;
     if (el.style.getPropertyValue("--under-left") !== v) el.style.setProperty("--under-left", v);
     if (tut.active && !input.inDirect) {
@@ -211,7 +213,8 @@ export function App({ client, input, view, shell }: Props) {
   const buildExpanded = input.buildMenuOpen || (tut.active && tut.id === "build");
   const selected = f.squads.filter((q) => state.selected.includes(q.id));
   const seed = state.map?.seed ?? 1;
-  const foldPanels = coarse && portrait && !input.inDirect;
+  // Portrait phones and short landscape: a full left column plus the command bar covers the map.
+  const foldPanels = coarse && (portrait || short) && !input.inDirect;
   const forced = foldPanels && tut.active ? forcedOpen(tut.focus(1, 1).ui) : {};
   const foldOpen = (id: FoldId) => Boolean(forced[id]) || opened[id] === true;
   const toggleFold = (id: FoldId) => {
@@ -228,7 +231,7 @@ export function App({ client, input, view, shell }: Props) {
       <MapLabels client={client} view={view} />
       <div
         ref={hud}
-        className={`hud${shell.inOpening && shell.screen === "playing" ? " cinematic" : ""}${foldPanels ? " touch-portrait" : ""}${foldPanels && foldOpen("minimap") ? " mini-open" : ""}`}
+        className={`hud${shell.inOpening && shell.screen === "playing" ? " cinematic" : ""}${foldPanels ? " touch-compact" : ""}${foldPanels && portrait ? " touch-portrait" : ""}${foldPanels && foldOpen("minimap") ? " mini-open" : ""}`}
       >
         <TopBar
           frame={f}
@@ -236,6 +239,11 @@ export function App({ client, input, view, shell }: Props) {
           band={input.inDirect ? "direct" : band}
           onSpeed={(speed) => client.send({ type: "set_speed", speed })}
         />
+        {coarse && shell.screen === "playing" && (
+          <button type="button" className="hud-menu" aria-label={t("hud.menu")} title={t("hud.menu")} onClick={() => shell.pause()}>
+            <Menu size={20} />
+          </button>
+        )}
         {!input.inDirect && (
           <div className="leftcol">
             {f.mission && (
@@ -305,14 +313,17 @@ export function App({ client, input, view, shell }: Props) {
         {input.inDirect && <DirectHud frame={f} view={view} />}
         {input.inDirect && coarse && <DirectTouch input={input} />}
         {!input.inDirect && coarse && <CameraDock input={input} />}
-        <Minimap
-          client={client}
-          view={view}
-          direct={input.inDirect}
-          fold={foldPanels}
-          open={foldOpen("minimap")}
-          onToggle={() => toggleFold("minimap")}
-        />
+        {/* Touch direct control already fills the lower corners with the stick and the fire buttons. */}
+        {!(input.inDirect && coarse) && (
+          <Minimap
+            client={client}
+            view={view}
+            direct={input.inDirect}
+            fold={foldPanels}
+            open={foldOpen("minimap")}
+            onToggle={() => toggleFold("minimap")}
+          />
+        )}
         {input.helpVisible && !input.inDirect && (
           <div className="help panel">
             <PanelHead icon={Radio}>{t("help.title")}</PanelHead>
@@ -1356,7 +1367,7 @@ function SelectionPanel({
         >
           <Key k="TAB" />
           <Gamepad2 size={18} />
-          <span>{t("sel.direct")}</span>
+          <span>{tInput("sel.direct", coarse)}</span>
         </button>
       </div>
     </div>
@@ -1882,6 +1893,7 @@ function DirectHud({ frame, view }: { frame: Frame; view: GameRenderer }) {
       </div>
       <div ref={aimMarker} className={`direct-aim-marker ${aim?.blocked ? 'blocked' : 'target'}`} aria-hidden="true" />
       <div className={`direct-aim-status ${aimState}`}>{t(`direct.aim.${aimState}`)}</div>
+      {coarse && <div className="direct-hint direct-hint-touch muted">{tInput("direct.exit", true)}</div>}
       <div className="direct">
         {name && <span className="direct-name">{name}</span>}
         <div className="direct-hp panel">
@@ -1889,9 +1901,11 @@ function DirectHud({ frame, view }: { frame: Frame; view: GameRenderer }) {
           <span className="big">{hpShown}</span>
           <Meter value={hp / 100} kind="hp" />
         </div>
-        <div className="direct-hint muted">
-          {coarse ? tInput("direct.exit", true) : document.pointerLockElement ? t("direct.exit") : t("direct.lock")}
-        </div>
+        {!coarse && (
+          <div className="direct-hint muted">
+            {document.pointerLockElement ? t("direct.exit") : t("direct.lock")}
+          </div>
+        )}
         <div className="direct-ammo panel">
           <span
             className={`big ${mag === 0 ? "danger" : mag < 8 ? "warn" : ""}`}

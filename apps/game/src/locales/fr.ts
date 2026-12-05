@@ -135,6 +135,8 @@ export const fr: Record<Key, string> = {
   "sel.route": "Itinéraire",
   "tip.route": "Mode itinéraire (R) : chaque clic droit ajoute un point par lequel l’escouade passe, dans l’ordre. Maj + clic droit fait de même.",
   "sel.direct": "Prendre le contrôle (TAB)",
+  "sel.direct.touch": "Prendre le contrôle",
+  "hud.menu": "Pause",
   "alerts.title": "Alertes",
   "alert.soldier_bitten": "Soldat mordu",
   "alert.soldier_died": "Soldat tué",

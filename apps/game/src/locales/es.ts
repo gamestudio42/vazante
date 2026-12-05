@@ -135,6 +135,8 @@ export const es: Record<Key, string> = {
   "sel.route": "Ruta",
   "tip.route": "Modo ruta (R): cada clic derecho añade un punto por el que pasa la escuadra, en orden. Shift + clic derecho hace lo mismo.",
   "sel.direct": "Tomar el control (TAB)",
+  "sel.direct.touch": "Tomar el control",
+  "hud.menu": "Pausar",
   "alerts.title": "Alertas",
   "alert.soldier_bitten": "Soldado mordido",
   "alert.soldier_died": "Soldado muerto",

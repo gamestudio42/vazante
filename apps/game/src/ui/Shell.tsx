@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Calendar, Check, ChevronRight, CircleCheck, Dices, Flag, Lock, Map as MapIcon, Download, FolderOpen, GraduationCap, LogOut, Moon, Play, Plus, RefreshCw, Save, Settings as Gear, Skull, Shield, Trash2, Undo2, Upload, X } from 'lucide-react';
 import { DIFFICULTY_IDS, DIRECT_LOOK, MISSION_IDS, OPERATION, TICK_HZ, type MissionId, type RequisitionId, type SaveMeta } from '@vazante/shared';
 import { LOCALES, LOCALE_NAMES, t, tInput, type Locale } from '../i18n.ts';
@@ -125,6 +125,13 @@ function MainMenu({ shell, seed }: { shell: Shell; seed: number }) {
 }
 
 function Briefing({ shell }: { shell: Shell }) {
+  const card = useRef<HTMLDivElement>(null);
+  const start = useRef<HTMLButtonElement>(null);
+  // Focusing the start button used to scroll the card so the title sat above the window.
+  useLayoutEffect(() => {
+    if (card.current) card.current.scrollTop = 0;
+    start.current?.focus({ preventScroll: true });
+  }, []);
   const city = shell.scenario === 'city_war';
   const survival = shell.scenario === 'survival';
   const id: MissionId = survival ? 'survival' : (MISSION_IDS as readonly string[]).includes(shell.scenario) ? (shell.scenario as MissionId) : 'last_convoy';
@@ -134,7 +141,7 @@ function Briefing({ shell }: { shell: Shell }) {
     : city ? t('menu.experimental') : survival ? t('brief.survival.kicker') : t('campaign.mission').replace('{n}', String(MISSION_IDS.indexOf(id) + 1)).replace('{t}', String(MISSION_IDS.length));
   return (
     <div className="modal">
-      <div className="panel card briefing">
+      <div className="panel card briefing" ref={card}>
         <div className="summary-kicker">{kicker}</div>
         <h1>{t(city ? 'brief.city.title' : `brief.${id}.title`)}</h1>
         {t(city ? 'brief.city.body' : `brief.${id}.body`)
@@ -170,7 +177,7 @@ function Briefing({ shell }: { shell: Shell }) {
               {t('brief.tutorial')}
             </label>
           )}
-          <button className="primary big" autoFocus onClick={() => shell.start()}>
+          <button ref={start} className="primary big" onClick={() => shell.start()}>
             <Play size={16} />
             {t('brief.start')}
           </button>
