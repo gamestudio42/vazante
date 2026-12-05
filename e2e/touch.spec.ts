@@ -67,7 +67,7 @@ test('coarse pointer can look, order, and reach the controls', async ({ page }) 
     await expectTap(page, '.tutorial button.icon');
     await expectTap(page, '.tutorial .row.end button');
     await expectTap(page, '.cam-dock button');
-    if (size.height > size.width) {
+    if (size.height > size.width || size.height <= 520) {
       await expect(page.locator('.mission.panel')).toHaveClass(/fold-shut/);
       await expect(page.locator('.mission.panel .obj').first()).toBeHidden();
       await expect(page.locator('.squads.panel').first()).toHaveClass(/fold-shut/);
@@ -101,7 +101,7 @@ test('coarse pointer can look, order, and reach the controls', async ({ page }) 
   await page.getByRole('button', { name: 'Sair do tutorial' }).click();
   await expect(page.locator('.tutorial')).toBeHidden();
   await page.getByRole('button', { name: 'Esquadrões' }).click();
-  await page.getByText('Alfa').first().click();
+  await page.locator('.squads.panel.fold-open .squad').first().click();
   await expect(page.locator('.selection b')).toHaveText('Alfa');
   await page.getByRole('button', { name: 'Esquadrões' }).click();
   const orderSpot = await page.evaluate(() => {

@@ -135,6 +135,8 @@ export const de: Record<Key, string> = {
   "sel.route": "Route",
   "tip.route": "Routenmodus (R): Jeder Rechtsklick fügt einen Punkt hinzu, den der Trupp der Reihe nach abläuft. Umschalt + Rechtsklick tut dasselbe.",
   "sel.direct": "Steuerung übernehmen (TAB)",
+  "sel.direct.touch": "Steuerung übernehmen",
+  "hud.menu": "Pause",
   "alerts.title": "Meldungen",
   "alert.soldier_bitten": "Soldat gebissen",
   "alert.soldier_died": "Soldat gefallen",

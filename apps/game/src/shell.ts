@@ -13,6 +13,21 @@ import { deleteSave, download, exportSave, getSave, importSave, listSaves, putSa
 
 const HUD_DESIGN = { width: 1280, height: 720 } as const;
 const HUD_MIN_FIT = 0.7;
+/** A coarse screen this tall on its short side is a tablet, not a phone. */
+const TABLET_SHORT_PX = 700;
+
+/**
+ * How far the HUD shrinks to fit a window laid out for 1280×720.
+ * Phones still floor at {@link HUD_MIN_FIT}. Tablets do not: a portrait iPad is
+ * narrower than 1280 CSS pixels but the glass is large, and shrinking the type
+ * to the phone floor makes every panel unreadably small.
+ */
+export function hudFit(width: number, height: number, coarse: boolean): number {
+  const short = Math.min(width, height);
+  let fit = Math.min(1, width / HUD_DESIGN.width, height / HUD_DESIGN.height);
+  if (coarse && short >= TABLET_SHORT_PX) fit = Math.max(1, Math.min(1.25, short / 720));
+  return Math.max(HUD_MIN_FIT, fit);
+}
 
 export type Screen = 'menu' | 'briefing' | 'playing' | 'paused';
 export type Panel = null | 'settings' | 'load' | 'campaign' | 'operation';
@@ -75,6 +90,7 @@ export class Shell {
     input.onQuickLoad = () => void this.loadSlot('quick');
     this.applySettings(settings);
     window.addEventListener('resize', () => this.applyUiScale());
+    window.matchMedia('(pointer: coarse)').addEventListener('change', () => this.applyUiScale());
     this.syncInput();
     if (initial === 'menu') {
       const m = view.map;
@@ -475,12 +491,13 @@ export class Shell {
   }
 
   /**
-   * The HUD is laid out for a 1280×720 window. A smaller one shrinks the whole HUD to fit, down to
-   * `HUD_MIN_FIT` (below that the text is too small to read and the panels scroll instead); the
-   * player's interface-size setting multiplies it.
+   * The HUD is laid out for a 1280×720 window. A smaller phone shrinks the whole HUD to fit, down to
+   * `HUD_MIN_FIT` (below that the text is too small to read and the panels scroll instead). A tablet
+   * keeps at least full size. The player's interface-size setting multiplies the fit.
    */
   private applyUiScale(): void {
-    const fit = Math.max(HUD_MIN_FIT, Math.min(1, window.innerWidth / HUD_DESIGN.width, window.innerHeight / HUD_DESIGN.height));
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    const fit = hudFit(window.innerWidth, window.innerHeight, coarse);
     document.documentElement.style.setProperty('--ui', String(Math.round(this.settings.uiScale * fit * 1000) / 1000));
   }
 

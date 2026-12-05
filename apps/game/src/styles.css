@@ -326,13 +326,15 @@ b {
 .leftcol {
   position: absolute;
   top: 54px;
+  bottom: calc(16px + var(--under-left, 162px));
   left: 8px;
   width: 286px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  /* Top offset, the gap and bottom margin, and what the bottom row puts under this column (set by App). */
-  max-height: calc(100% - 54px - 14px - var(--under-left, 162px));
+  /* The bottom edge sits above the command row (--under-left is that row's height). Overflow
+     stays inside the column so a tall districts list cannot paint over the command bar. */
+  overflow: hidden;
   pointer-events: auto;
 }
 .leftcol > .mission {
@@ -340,6 +342,7 @@ b {
 }
 .unit-list {
   min-height: 0;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1392,8 +1395,10 @@ button.big {
 }
 .briefing {
   max-width: 660px;
-  /* Small screens: the card scrolls so the start button is always reachable. */
-  max-height: calc(100vh - 32px);
+  /* Small screens: the card scrolls so the start button is always reachable.
+     100% is the HUD box; 100vh alone is the viewport and, inside the scaled HUD, can
+     leave the title scrolled out of the first view. */
+  max-height: min(calc(100vh - 32px), calc(100% - 16px));
   overflow-y: auto;
   line-height: 1.6;
   font-size: 14px;
@@ -1407,6 +1412,16 @@ button.big {
   line-height: 1;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+@media (max-height: 640px) {
+  .briefing h1 {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 4px 0 8px;
+    background: var(--panel-solid);
+    font-size: clamp(26px, 9vh, 38px);
+  }
 }
 .briefing .tips {
   border-top: 1px solid var(--line);
@@ -2367,13 +2382,36 @@ button.primary:disabled svg {
 @media (pointer: coarse) {
   .topbar {
     left: 8px;
-    right: 8px;
+    /* Stop short of the pause button so speed and resource chips stay tappable. */
+    right: calc(16px + 46px / var(--ui, 1));
     transform: none;
-    max-width: calc(100% - 16px);
+    max-width: none;
     overflow-x: auto;
     gap: 8px;
     padding-top: 4px;
     padding-bottom: 4px;
+    padding-right: 8px;
+  }
+  .topbar .helpkey,
+  .topbar .band,
+  .cmd kbd,
+  .build-toggle kbd,
+  .support-toggle kbd,
+  .pill kbd {
+    display: none;
+  }
+  .hud-menu {
+    position: absolute;
+    z-index: 12;
+    top: 8px;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    pointer-events: auto;
+    color: var(--text);
+    background: var(--panel-solid);
+    border: 1px solid var(--line-strong);
   }
   .leftcol,
   .alerts,
@@ -2388,6 +2426,7 @@ button.primary:disabled svg {
   .hud button.big,
   .cam-dock button,
   .fold-toggle,
+  .hud-menu,
   .direct-touch button {
     min-width: calc(46px / var(--ui, 1));
     min-height: calc(46px / var(--ui, 1));
@@ -2413,6 +2452,7 @@ button.primary:disabled svg {
     right: 8px;
     bottom: calc(16px + 52px / var(--ui, 1));
     max-width: none;
+    overflow: auto;
   }
   .menu .city button,
   .menu-screen .city input {
@@ -2482,29 +2522,34 @@ button.primary:disabled svg {
     color: #f6c4b8;
   }
   .hud .direct {
-    bottom: calc(28px + 120px / var(--ui, 1));
+    /* Clear the fire column (reload, fire, leave), which is taller than the stick. */
+    bottom: calc(44px + 164px / var(--ui, 1));
   }
-}
-
-/* Portrait touch: panels collapse to a rail so the map stays in view. */
-@media (pointer: coarse) and (orientation: portrait) {
-  /* The mortar button keeps its icon and salvo count; the hint still shows while aiming. */
-  .support-toggle span,
-  .support-toggle small,
-  .support-toggle kbd {
-    display: none;
+  .direct-hint-touch {
+    position: absolute;
+    top: calc(28px + 46px / var(--ui, 1));
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: min(480px, calc(100% - 120px));
+    text-align: center;
+    pointer-events: none;
+    padding: 4px 10px;
+    background: rgba(13, 16, 19, 0.78);
+    z-index: 5;
+    line-height: 1.35;
   }
-  .leftcol {
+  /* Short and portrait touch: panels collapse to a rail so the map stays in view. */
+  .hud.touch-compact .leftcol {
     width: calc(52px / var(--ui, 1));
     overflow: visible;
-    max-height: none;
+    bottom: auto;
   }
-  .unit-list {
+  .hud.touch-compact .unit-list {
     overflow: visible;
-    flex-shrink: 0;
+    flex: none;
   }
-  .leftcol .panel.fold-open,
-  .leftcol .panel.fold-shut {
+  .hud.touch-compact .leftcol .panel.fold-open,
+  .hud.touch-compact .leftcol .panel.fold-shut {
     position: relative;
     overflow: visible;
     width: auto;
@@ -2512,7 +2557,7 @@ button.primary:disabled svg {
     /* The chamfer clips anything outside the rail, including the opened panel. */
     clip-path: none;
   }
-  .fold-toggle {
+  .hud.touch-compact .fold-toggle {
     display: grid;
     place-items: center;
     padding: 0;
@@ -2520,43 +2565,87 @@ button.primary:disabled svg {
     background: transparent;
     border: 0;
   }
-  .panel.fold-shut .fold-body {
+  .hud.touch-compact .panel.fold-shut .fold-body {
     display: none;
   }
-  .panel.fold-open .fold-body {
+  .hud.touch-compact .leftcol .panel.fold-open .fold-body {
     display: block;
     position: absolute;
     left: calc(100% + 8px);
     top: 0;
     width: min(286px, calc(100vw / var(--ui, 1) - 90px));
-    max-height: min(520px, 62vh);
+    max-height: min(420px, 70vh);
     overflow: auto;
     padding: 8px 10px;
     background: var(--panel-solid);
     border: 1px solid var(--line);
     z-index: 7;
   }
-  .minimap.fold-shut {
-    padding: 4px;
+  .hud.touch-compact .minimap.fold-open .fold-body {
+    display: block;
   }
-  .minimap.fold-shut canvas {
+  .hud.touch-compact.mini-open .minimap {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+  }
+  .hud.touch-compact .minimap.fold-shut {
+    padding: 4px;
+    bottom: 8px;
+    /* Landscape: the camera dock is a row, so the toggle sits to its left. */
+    right: calc(16px + 5 * (46px / var(--ui, 1)) + 24px);
+  }
+  .hud.touch-compact .minimap.fold-shut canvas {
     display: none;
   }
-  .bottomcol {
-    max-width: calc(100% - 72px);
-  }
-  .touch-portrait .cam-dock {
-    flex-direction: column;
+  .hud.touch-compact .cam-dock {
     bottom: 8px;
   }
-  .touch-portrait.mini-open .cam-dock {
-    bottom: calc(228px);
+  .hud.touch-compact.mini-open .cam-dock {
+    bottom: 228px;
+  }
+  .hud.touch-compact .bottomcol {
+    max-width: calc(100% - 48px - 6 * (46px / var(--ui, 1)) - 24px);
+  }
+  .hud.touch-compact.mini-open .bottomcol {
+    max-width: calc(100% - 236px);
+  }
+}
+
+/* Portrait touch: the camera dock is a column, so the minimap toggle sits beside it. */
+@media (pointer: coarse) and (orientation: portrait) {
+  /* The mortar button keeps its icon and salvo count; the hint still shows while aiming. */
+  .support-toggle span,
+  .support-toggle small,
+  .support-toggle kbd {
+    display: none;
+  }
+  .hud.touch-portrait .cam-dock {
+    flex-direction: column;
+  }
+  .hud.touch-portrait .minimap.fold-shut {
+    right: calc(16px + 46px / var(--ui, 1));
+  }
+  .hud.touch-portrait:not(.mini-open) .bottomcol {
+    max-width: calc(100% - 48px - 2 * (46px / var(--ui, 1)));
+  }
+  .help {
+    left: calc(16px + 52px / var(--ui, 1));
+    right: calc(16px + 46px / var(--ui, 1));
+    top: calc(20px + 46px / var(--ui, 1));
+    bottom: 8px;
+    max-width: none;
+    overflow: auto;
   }
   .menu-screen {
     justify-content: flex-start;
     overflow-y: auto;
     padding: 24px 16px 32px;
     gap: 16px;
+  }
+  .menu-version {
+    position: static;
+    margin: 4px 0 8px;
   }
   .menu {
     width: min(340px, calc(100vw - 32px));
@@ -2574,18 +2663,27 @@ button.primary:disabled svg {
   }
 }
 
-@media (pointer: coarse) and (max-height: 520px) {
+@media (max-height: 520px) {
   .menu-screen {
     justify-content: flex-start;
     overflow-y: auto;
-    padding: 24px 16px 32px;
-    gap: 16px;
+    padding: 12px 16px 16px;
+    gap: 10px;
+  }
+  .menu-version {
+    position: static;
+    margin: 2px 0 8px;
   }
   .menu {
     width: min(340px, calc(100vw - 32px));
+    gap: 4px;
+    padding: 8px;
+  }
+  .menu button {
+    padding: 7px 12px;
   }
   .menu-title h1 {
-    font-size: clamp(48px, 18vw, 88px);
+    font-size: clamp(32px, 12vh, 64px);
   }
   .menu .city {
     flex-direction: column;
@@ -2594,6 +2692,52 @@ button.primary:disabled svg {
   .menu .city button {
     width: 100%;
     justify-content: center;
+  }
+}
+
+@media (pointer: coarse) and (orientation: landscape) and (min-height: 521px) {
+  .help {
+    right: calc(16px + 5 * (46px / var(--ui, 1)) + 24px);
+    bottom: 8px;
+    max-height: calc(100% - 90px);
+    overflow: auto;
+  }
+}
+
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+  /* The command bar grows when a squad is selected. Keep it to the right of the rail,
+     and keep an opened panel above that bar. */
+  .hud.touch-compact .bottomcol {
+    left: calc(16px + 52px / var(--ui, 1));
+    max-width: calc(100% - 16px - 52px / var(--ui, 1) - 64px - 6 * (46px / var(--ui, 1)) - 24px);
+  }
+  .hud.touch-compact .leftcol .panel.fold-open .fold-body {
+    /* Local CSS pixels are scaled with the HUD, so this stays above the two-row command bar. */
+    max-height: 34vh;
+  }
+  .help {
+    left: calc(16px + 52px / var(--ui, 1));
+    right: 8px;
+    top: calc(16px + 46px / var(--ui, 1));
+    bottom: calc(16px + 46px / var(--ui, 1));
+    max-width: none;
+    overflow: auto;
+  }
+  /* A lifted health bar would sit on the soldier. Pin it under the top bar, left. */
+  .hud .direct {
+    top: calc(8px + 46px / var(--ui, 1));
+    bottom: auto;
+    left: 12px;
+    right: auto;
+    transform: none;
+  }
+  .direct-hint-touch {
+    top: auto;
+    bottom: calc(20px + 120px / var(--ui, 1));
+    left: 12px;
+    transform: none;
+    max-width: min(240px, 42vw);
+    text-align: left;
   }
 }
 
