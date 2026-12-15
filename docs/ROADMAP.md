@@ -10,7 +10,7 @@ Status legend: ✅ done · 🟡 in progress · ⬜ not started.
 
 v0.1 is complete: every milestone below is done, the slice is playable end to end in the browser (GitHub Pages, deployed by CI on every push to main) and as a desktop app (AppImage locally, Snap built in CI). Items checked by hand rather than by a test are marked in their rows.
 Automated: 136 Vitest tests (engine, missions, balance, determinism, saves) and the Playwright e2e suite, run by CI on every push. The headless balance bot (`pnpm balance`) plays every mission; its latest results are in `balancing.md`.
-Still open from v0.1: the occasional 80 to 130 ms frame hitch (M8.2), and Flatpak, Windows and macOS builds in CI (M8.5; the electron-builder targets exist but nothing builds them yet). The Snap is published on the edge channel and waits on a promotion to stable.
+The worst-frame gate passed on the reference laptop with one display on 2026-11-14 (see `benchmarks.md`); multi-display results remain configuration-dependent. Still open from v0.1: Flatpak, Windows and macOS builds in CI (M8.5; the electron-builder targets exist but nothing builds them yet). The Snap is published on the edge channel and waits on a promotion to stable.
 
 ### M0. Foundation ✅
 
@@ -82,7 +82,7 @@ Still open from v0.1: the occasional 80 to 130 ms frame hitch (M8.2), and Flatpa
 | M7.2 | Wave director with warnings (Choir-lite) | every attack has a 20 to 40 s warning |
 | M7.3 | "O Último Comboio" objectives, victory, defeat, restart | scripted runs reach both victory and defeat |
 
-### M8. Persistence, performance, polish, desktop 🟡 (M8.1 ✅, M8.2 ✅ except the worst-frame hitch, M8.3 ✅, M8.4 ✅, M8.5 AppImage ✅ and Snap in CI ✅; Flatpak, Windows and macOS pending)
+### M8. Persistence, performance, polish, desktop 🟡 (M8.1 ✅, M8.2 ✅ on the recorded single-display reference setup, M8.3 ✅, M8.4 ✅, M8.5 AppImage ✅ and Snap in CI ✅; Flatpak, Windows and macOS pending)
 
 | ID | Task | Acceptance |
 | --- | --- | --- |
@@ -98,7 +98,7 @@ Porto Velário (2 km procedural city), sector LOD L0/L1/L2 with conservation and
 
 If the v0.5 performance gate fails, stop and re-evaluate the architecture with Marcel before continuing.
 
-Progress (2026-12-04):
+Progress (2026-12-14):
 
 Done:
 
@@ -127,14 +127,23 @@ Done:
 - [x] Art: detailed constructed defences, and field assets of their own for the task force (FT Âncora).
 - [x] The web build counts page views (GoatCounter); the playtest log still stays on the player's machine.
 
+- [x] Fire support: a mortar section on every scenario; buildings take damage and fall into rubble.
+- [x] Mobile/tablet HUD: reachable pause, portrait and landscape layouts, direct-control touch HUD and tablet scaling (PR #55).
+- [x] Installable offline PWA with scoped, versioned asset caching; Electron remains independent (PR #56).
+
 Still to do for v0.5:
 
 - [ ] Render gate with a dense on-screen horde (5,000 visible) on Marcel's laptop.
 - [ ] Sector LOD L0/L1/L2 with conservation and calibration tests (only needed if the render gate fails).
-- [ ] Human playtest and balance (Diogo's feedback rounds are under way). The Operation is tuned by the bot only, which never builds: requisition sizes are untouched and need human runs. Testers can export a local playtest log from Settings (sessions, outcomes, where they stopped, fps); nothing is sent over the network.
-- [x] Fire support: a mortar section on every scenario; buildings take damage and fall into rubble.
+- [ ] Human playtest and balance (Diogo's feedback rounds are under way). The Operation is tuned by the bot only, which never builds or calls mortar support: requisition sizes are untouched and need human runs. Testers can export a local playtest log from Settings (sessions, outcomes, where they stopped, fps); nothing is sent over the network.
 - [ ] Armored vehicles, helicopters (fast-rope, clinging); more fire support assets.
 - [ ] Evacuation and quarantine triage, the full Choir.
+
+### Next validation pass
+
+Follow [the validation checklist](validation.md) before expanding the feature set. The dense-horde
+render gate remains unmeasured, not failed. Existing city benchmarks do not count visible agents.
+Human playtests must include construction and mortar usage; automated coverage is not a balance verdict.
 
 ## v1.0 World survival
 
