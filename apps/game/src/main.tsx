@@ -68,7 +68,8 @@ async function boot(): Promise<void> {
     fatal('boot.noWebgl');
     return;
   }
-  const slot = params.get('load');
+  const denseBench = params.get('bench') === 'dense';
+  const slot = denseBench ? null : params.get('load');
   let save: SaveGame | null = null;
   if (slot) {
     try {
@@ -77,9 +78,9 @@ async function boot(): Promise<void> {
       save = null;
     }
   }
-  const seed = (save?.seed ?? (params.has('seed') ? Number(params.get('seed')) : newGameSeed(settings))) >>> 0;
+  const seed = (denseBench ? 1 : save?.seed ?? (params.has('seed') ? Number(params.get('seed')) : newGameSeed(settings))) >>> 0;
   const initial: Screen = params.has('bench') ? 'playing' : save ? 'paused' : params.has('play') ? 'briefing' : 'menu';
-  const scenario = params.get('scenario') ?? 'last_convoy';
+  const scenario = denseBench ? 'open_field' : params.get('scenario') ?? 'last_convoy';
   let crew: CrewSeat[][] | undefined;
   let tweaks: MissionTweaks | undefined;
   let difficulty: DifficultyId = params.has('bench') ? 'veteran' : settings.difficulty;
@@ -180,7 +181,9 @@ async function start(client: GameClient, map: NonNullable<GameClient['state']['m
 
   reactRoot.render(<App client={client} input={input} view={view} shell={shell} />);
   if (params.has('bench')) {
-    void runFrameBench(client, view, Number(params.get('attackers') ?? 300), Number(params.get('seconds') ?? 20)).then((r) => {
+    if (params.get('bench') === 'dense') input.enabled = false;
+    void runFrameBench(client, view, Number(params.get('attackers') ?? 300), Number(params.get('seconds') ?? 20), params.get('bench') === 'dense').then((r) => {
+      input.enabled = true;
       console.log(`BENCH ${JSON.stringify(r)}`);
       (window as unknown as { vazanteBench: unknown }).vazanteBench = r;
       shell.notify(`${r.fps.toFixed(1)} fps at ${Math.round(r.refreshHz)} Hz · p95 ${r.p95Ms.toFixed(1)} ms · ${r.gpu}`);

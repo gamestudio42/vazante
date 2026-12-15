@@ -1078,8 +1078,14 @@ export class GameRenderer {
     if (this.ringMesh.instanceColor) this.ringMesh.instanceColor.needsUpdate = true;
   }
 
+  /** Opt-in benchmark telemetry; counts submitted agents, not pixel occlusion. */
+  measureAgents = false;
+  readonly agentCounts = { submitted: 0, onScreen: 0 };
+  private readonly agentCenter = new THREE.Vector3();
+
   private drawZombies(f: Frame, a: number, dt: number, t: number): void {
     const z = f.zombies;
+    this.agentCounts.submitted = this.agentCounts.onScreen = 0;
     const n = z.length / ZOMBIE_STRIDE;
     const boost = this.unitScale();
     const p = this.pose;
@@ -1117,6 +1123,12 @@ export class GameRenderer {
         this.zDrawX[slot] = x;
         this.zDrawY[slot] = y;
         continue;
+      }
+      if (this.measureAgents) {
+        this.agentCounts.submitted++;
+        this.agentCenter.set(x, 1, y).applyMatrix4(this.frustumMatrix);
+        const c = this.agentCenter;
+        if (Math.abs(c.x) <= 1 && Math.abs(c.y) <= 1 && Math.abs(c.z) <= 1) this.agentCounts.onScreen++;
       }
       const moved = Math.hypot(x - this.zDrawX[slot], y - this.zDrawY[slot]);
       this.zDrawX[slot] = x;

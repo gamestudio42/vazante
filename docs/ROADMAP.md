@@ -142,7 +142,8 @@ Still to do for v0.5:
 ### Next validation pass
 
 Follow [the validation checklist](validation.md) before expanding the feature set. The dense-horde
-render gate remains unmeasured, not failed. Existing city benchmarks do not count visible agents.
+render gate remains unmeasured, not failed. Existing city benchmarks do not count visible agents; `bench:dense` now measures on-screen
+centres in a synthetic open-field workload, without claiming the urban gate is complete.
 Human playtests must include construction and mortar usage; automated coverage is not a balance verdict.
 
 ## v1.0 World survival

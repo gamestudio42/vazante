@@ -1,8 +1,13 @@
+import { assessDenseRun, type DenseSample } from './dense-bench.ts';
 import type { GameRenderer } from '@vazante/view3d';
 import type { GameClient } from './client.ts';
 import { probe } from './probe.ts';
 
 export interface FrameBenchResult {
+  dense?: ReturnType<typeof assessDenseRun>;
+  camera: { x: number; y: number; span: number; yaw: number };
+  fixture: string;
+  seed: number | null;
   gpu: string;
   width: number;
   height: number;
@@ -42,15 +47,24 @@ export interface Hitch {
  * Frame-time benchmark (`?bench`): a horde attacks the base in the tactical view at 1x while frame
  * times are recorded. The result goes to the console, `window.vazanteBench` and a panel.
  */
-export async function runFrameBench(client: GameClient, view: GameRenderer, attackers: number, seconds: number): Promise<FrameBenchResult> {
+export async function runFrameBench(client: GameClient, view: GameRenderer, attackers: number, seconds: number, dense = false): Promise<FrameBenchResult> {
   const map = view.map;
-  const base = map.sites.find((s) => s.kind === 'base')!;
-  const bx = ((base.x0 + base.x1 + 1) / 2) * map.cellSize;
-  const by = ((base.y0 + base.y1 + 1) / 2) * map.cellSize;
+  const base = map.sites.find((s) => s.kind === 'base');
+  const bx = dense ? map.width * map.cellSize / 2 : base ? ((base.x0 + base.x1 + 1) / 2) * map.cellSize : map.width * map.cellSize / 2;
+  const by = dense ? map.height * map.cellSize / 2 : base ? ((base.y0 + base.y1 + 1) / 2) * map.cellSize : map.height * map.cellSize / 2;
+  if (!Number.isFinite(seconds) || seconds <= 0 || seconds > 120) seconds = 20;
+  view.measureAgents = true;
   view.rig.centerOn(bx, by);
+  if (dense) view.rig.span = view.rig.targetSpan = 180;
   client.send({ type: 'set_speed', speed: 1 });
-  client.send({ type: 'debug_spawn', at: { x: bx, y: by - 70 }, count: attackers });
+  if (dense) {
+    // Existing worker command caps each batch at 500; no cloned renderer-only entities.
+    for (let i = 0; i < 12; i++) client.send({ type: 'debug_spawn', at: { x: bx, y: by }, count: 500 });
+  } else client.send({ type: 'debug_spawn', at: { x: bx, y: by - 70 }, count: attackers });
   await wait(3000);
+  const camera = { x: view.rig.focusX, y: view.rig.focusY, span: view.rig.span, yaw: view.rig.yaw };
+  const samples: DenseSample[] = [];
+  const startTick = client.state.frame!.tick;
   const frames: number[] = [];
   const hitches: Hitch[] = [];
   const longTasks: { atS: number; ms: number }[] = [];
@@ -79,6 +93,11 @@ export async function runFrameBench(client: GameClient, view: GameRenderer, atta
     const step = (now: number) => {
       const ms = now - last;
       frames.push(ms);
+      samples.push({ visible: view.agentCounts.onScreen, submitted: view.agentCounts.submitted,
+        focused: document.hasFocus() && document.visibilityState === 'visible',
+        tactical: view.rig.band === 'tactical' && !view.rig.direct,
+        cameraStable: Math.abs(view.rig.span - camera.span) < 0.01 && view.rig.focusX === camera.x && view.rig.focusY === camera.y && view.rig.yaw === camera.yaw,
+        speed: client.state.frame?.speed ?? 0 });
       if (probe.programs > seen) {
         const list = view.renderer.info.programs ?? [];
         compiles.push({ atS: (now - t0) / 1000, keys: list.slice(seen).map((p) => `${p.name} ${p.cacheKey.replace(/\s+/g, ' ').slice(0, 400)}`) });
@@ -99,7 +118,13 @@ export async function runFrameBench(client: GameClient, view: GameRenderer, atta
   const f = client.state.frame!;
   const gl = view.renderer.getContext();
   const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+  const gpu = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : 'unknown';
+  view.measureAgents = false;
   return {
+    camera,
+    fixture: dense ? 'open-field-6000-seed1-no-fog-no-buildings' : 'base-attack',
+    seed: dense ? 1 : null,
+    dense: dense ? assessDenseRun(samples, (sorted.length * 1000) / total, gpu, f.tick - startTick, frames.reduce((sum, ms) => sum + ms, 0) / 1000) : undefined,
     gpu: dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : 'unknown',
     width: innerWidth,
     height: innerHeight,

@@ -10,7 +10,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const GAME_DIR = path.join(here, '..', 'game');
 const ORIGIN = 'app://game';
 const smoke = process.argv.includes('--smoke');
-const bench = process.argv.includes('--bench');
+const denseBench = process.argv.includes('--bench-dense');
+const bench = process.argv.includes('--bench') || denseBench;
 /** `--city`: run the game (or the benchmark) on Porto Velário, the 2 km v0.5 city. */
 const city = process.argv.includes('--city');
 
@@ -99,7 +100,7 @@ function createWindow(): BrowserWindow {
       e.preventDefault();
     }
   });
-  const query = [bench ? 'bench=1' : '', city ? 'scenario=city_war' : ''].filter(Boolean).join('&');
+  const query = [denseBench ? 'bench=dense' : bench ? 'bench=1' : '', city ? 'scenario=city_war' : ''].filter(Boolean).join('&');
   void win.loadURL(`${ORIGIN}/index.html${query ? `?${query}` : ''}`);
   return win;
 }
@@ -111,7 +112,7 @@ async function runBench(win: BrowserWindow): Promise<void> {
     const r = await win.webContents.executeJavaScript('window.vazanteBench ?? null').catch(() => null);
     if (r) {
       console.log(`BENCH ${JSON.stringify(r)}`);
-      app.exit(0);
+      app.exit(denseBench && r.dense?.status !== 'pass' ? 1 : 0);
       return;
     }
     await new Promise((res) => setTimeout(res, 500));
