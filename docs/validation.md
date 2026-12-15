@@ -15,8 +15,10 @@ cover presentation geometry. These tests do not establish human balance or GPU p
 The current `pnpm --filter @vazante/desktop bench:city` is a baseline, not this gate: it records
 world population, not the number of agents actually visible. Do not approve the gate from it.
 
-Before measuring the gate, extend the harness to provide a deterministic dense-horde fixture and
-record the actual visible-agent count throughout the measurement. Keep the authoritative worker
+The synthetic `bench:dense` harness now provides a deterministic open-field load and records
+on-screen agent centres throughout the measurement (see `benchmarks.md`). It is not pixel-occlusion
+measurement or an urban workload. Before closing the gate, review that distinction and record the
+reference-machine runs with an agreed representative workload. Keep the authoritative worker
 simulation running. Do not bypass fog/culling silently or substitute strategic icons for tactical
 models. Record camera, zoom, graphics settings and fixture setup with the result.
 

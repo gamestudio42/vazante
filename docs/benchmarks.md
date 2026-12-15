@@ -221,3 +221,31 @@ No case regressed above 10%. The new separate `direct aim + frame (8,000)` case 
 complete read-only snapshots without hashing, including targeting telemetry: mean 0.27 ms,
 p95 0.31 ms, worst 0.6 ms. This is not an isolated targeting cost or a GPU measurement;
 the dense-horde render gate remains separate.
+
+## Dense-horde harness (2026-12-14)
+
+Run `pnpm --filter @vazante/desktop bench:dense`, or open `/?bench=dense` in the browser.
+This uses seed 1, the existing `open_field` worker scenario (256 m square, no buildings, no fog),
+and twelve existing 500-agent spawn commands at the centre. The normal simulation runs at 1x;
+there are no renderer-only copies. Camera span is 180 m, fully tactical. Existing animated-model
+capacity and fallback bodies remain unchanged. This is a synthetic render-load fixture, not an
+urban gameplay gate or a representative combat/visibility benchmark.
+
+Opt-in telemetry counts submitted zombie instances separately from those whose centres are
+inside the camera clip volume. The worker has already applied its fog filter. The count excludes
+culling slack/shadows and off-screen centres, but is not a GPU pixel-occlusion query: overlapping
+bodies may hide each other. No claim of 5,000 independently visible pixel silhouettes is made.
+
+The JSON report includes fixture, seed, camera, GPU, viewport, refresh estimate, timing and minimum
+on-screen count. Dense runs are invalid below 5,000 on any sample, below 20 seconds, with changed
+camera/focus, non-1x or lagging simulation, unknown/software GPU, or invalid timing. A valid
+synthetic run reports pass at 60 FPS or fail below it. Desktop exits nonzero for invalid/failing
+runs. Record three comparable runs and the reference-machine/display configuration before any
+roadmap decision. A synthetic pass alone does not close the urban render gate.
+
+Two diagnostic attempts on the local i7-13620H / Intel Mesa RPL-P, Electron 1080×852,
+pixel ratio 1, were **invalid**: the first changed camera (minimum 5,099 on-screen centres),
+and the second lost window focus (minimum 6,000). Neither is performance acceptance evidence.
+Dense mode now disables navigation during collection; focus loss still invalidates a run.
+The physical display configuration was not established for these attempts. Repeat with a focused
+window and documented display setup; do not use the diagnostic FPS to decide whether LOD is needed.

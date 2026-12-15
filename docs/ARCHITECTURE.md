@@ -344,3 +344,13 @@ return partial legs and queued destinations have not been routed yet. Locating a
 only centers the camera; it sends no command and preserves selection. Idle, held and eliminated
 squads expose no destination. Unit tests cover partial paths and hash-invariant observation;
 Chromium covers moving/queued orders, camera-only interaction, small layouts and hold cleanup.
+
+### Dense render benchmark
+
+`?bench=dense` selects the existing open-field worker scenario with seed 1 and queues twelve
+bounded debug-spawn commands, creating 6,000 real agents. It neither clones entities nor changes
+simulation rules. Normal 1x ticks continue. Benchmark-only renderer telemetry counts submissions
+and centres inside the camera clip volume after worker fog filtering; pixel occlusion is not
+measured. A pure assessor rejects inadequate load, software/unknown GPU, camera/focus changes,
+short samples and simulation lag. The desktop command exits nonzero on invalid/failing samples.
+The synthetic result is explicitly separate from the pending urban/reference-machine gate.
